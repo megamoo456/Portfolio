@@ -16,7 +16,9 @@ import {
   CircleHelp,
   X,
 } from 'lucide'
-import { sections } from './sections.js'
+import { sections, enhanceSection, workMedia } from './sections.js'
+import './sky.js'
+import { specials, activate, stamp } from './activities.js'
 const $ = (s) => document.querySelector(s)
 const icons = {
   MapPin,
@@ -45,6 +47,7 @@ setInterval(clock, 10000)
 
 const dialog = $('dialog')
 const pages = {
+  ...specials,
   ...sections,
   help: [
     'Studio guide',
@@ -80,6 +83,7 @@ let explorer,
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 function leave() {
   explorer?.leave()
+  scene?.sleep(false)
   inTown = false
   scene?.focus()
   document.body.classList.remove('travelling')
@@ -99,6 +103,7 @@ async function travel() {
     ])
     explorer ??= mod.createExplorer({ show, exit: leave, play })
     explorer.enter()
+    scene?.sleep(true)
     inTown = true
     document.querySelector('main').inert = true
     $('header').inert = $('footer').inert = true
@@ -139,18 +144,34 @@ dialog.addEventListener('close', () => {
   if (!inTown && !transition) scene?.focus()
 })
 function show(name, data = pages[name]) {
+  dialog.dataset.section = name
+  stamp(name)
   const [tag, title, body] = data
   $('.bar strong').textContent = tag
   $('article').innerHTML = `<h2 id="heading">${title}</h2>${body}`
   if ($('#tour'))
     $('#tour').innerHTML =
-      '<video controls playsinline preload="metadata" poster="/work/talentoo.jpg" src="/work/talentoo-tour.mp4" aria-label="Talentoo app walkthrough"></video>'
+      `<video controls playsinline preload="metadata" poster="${workMedia('talentoo.jpg')}" src="${workMedia('talentoo-tour.mp4')}" aria-label="Talentoo app walkthrough"></video>`
   if ($('#startRace'))
     $('#startRace').onclick = () => {
       dialog.close()
       explorer.startRace()
     }
   dialog.showModal()
+  enhanceSection(name)
+  activate(name, show)
+  if ($('#sipCoffee'))
+    $('#sipCoffee').onclick = async () => {
+      dialog.close()
+      if (!inTown) await travel()
+      explorer?.sip()
+    }
+  if ($('#playFootball'))
+    $('#playFootball').onclick = async () => {
+      dialog.close()
+      if (!inTown) await travel()
+      explorer?.challenge()
+    }
   dialog.scrollTop = 0
   if ($('#copy'))
     $('#copy').onclick = async (e) => {
@@ -187,10 +208,31 @@ window.addEventListener(
   },
   { passive: true },
 )
+const soundtrack = new Audio('/kelibia.mp3')
+soundtrack.loop = true
+soundtrack.volume = 0.35
+document.addEventListener(
+  'play',
+  (e) => {
+    if (e.target.tagName === 'VIDEO') soundtrack.volume = 0.095
+  },
+  true,
+)
+document.addEventListener(
+  'pause',
+  (e) => {
+    if (e.target.tagName === 'VIDEO') soundtrack.volume = 0.35
+  },
+  true,
+)
+dialog.addEventListener('close', () => (soundtrack.volume = 0.35))
 $('#sound').onclick = () => {
   ctx ??= new AudioContext()
   ctx.resume()
   sound = !sound
+  if (sound) soundtrack.play().catch(() => {})
+  else soundtrack.pause()
+  if (!inTown) scene?.music()
   $('#sound').replaceChildren(createElement(sound ? Volume2 : VolumeX))
   $('#sound').ariaLabel = sound ? 'Turn sound off' : 'Turn sound on'
   play(520)
@@ -200,6 +242,7 @@ $('#light').onclick = () => {
   $('#light').replaceChildren(createElement(night ? Moon : Sun))
   $('#light').ariaLabel = night ? 'Switch to day' : 'Switch to night'
   scene?.light(night)
+  explorer?.light(night)
   play(260)
 }
 function pick(name) {

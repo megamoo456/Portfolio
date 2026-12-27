@@ -19,11 +19,10 @@ try {
   await page.waitForSelector('canvas')
   await page.locator('.spot[data-page="work"]').click()
   await page.waitForSelector('dialog[open]')
-  assert.equal(await page.locator('details').count(), 19)
-  for (const entry of await page.locator('details').all()) {
-    if (!(await entry.evaluate((el) => el.open)))
-      await entry.locator('summary').click()
-    for (const image of await entry.locator('img').all()) {
+  assert.equal(await page.locator('[data-project]').count(), 19)
+  for (const entry of await page.locator('[data-project]').all()) {
+    await entry.click()
+    for (const image of await page.locator('.file-preview img').all()) {
       await image.scrollIntoViewIfNeeded()
       await image.evaluate((img) => img.decode())
     }
@@ -60,10 +59,12 @@ try {
   await page.keyboard.press('Escape')
   await page.mouse.wheel(0, 190)
   await page.waitForSelector('#explorer.visible')
-  assert.equal(await page.locator('.dot').count(), 8)
+  assert.equal(await page.locator('.dot').count(), 10)
   for (const [stop, title] of [
     ['career', 'Professional experience'],
     ['tools', 'Tools of the trade'],
+    ['fortress', 'Through the telescope'],
+    ['marina', 'Rig a windsurfer'],
     ['talentoo', 'Talentoo'],
     ['race', 'Mansoura → Petit Paris'],
   ]) {
@@ -73,6 +74,18 @@ try {
     await page.keyboard.press('e')
     await page.waitForSelector('article h2')
     assert.equal(await page.locator('article h2').textContent(), title)
+    if (stop === 'career') {
+      await page.click('#nextRole')
+      assert.match(
+        await page.locator('.role-stop:visible').innerText(),
+        /Innovation/,
+      )
+    }
+    if (stop === 'marina') {
+      for (const button of await page.locator('[data-rig]').all())
+        await button.click()
+      assert(await page.locator('#rig.sailing').count())
+    }
     if (stop === 'talentoo') {
       await page.locator('video').evaluate((video) => video.play())
     }

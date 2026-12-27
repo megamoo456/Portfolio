@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { host } from './host.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { World, Body, Sphere, Box, Vec3 } from 'cannon-es'
 
@@ -28,12 +29,12 @@ function rigidProps(objects) {
     return { cube, mesh }
   })
   function wall(x, y, z, w, h, d) {
-    world.addBody(
-      new Body({
-        shape: new Box(new Vec3(w, h, d)),
-        position: new Vec3(x, y, z),
-      }),
-    )
+    const solid = new Body({
+      shape: new Box(new Vec3(w, h, d)),
+      position: new Vec3(x, y, z),
+    })
+    world.addBody(solid)
+    return solid
   }
   wall(0, -0.43, 0, 4, 0.5, 4)
   for (const sign of [-1, 1]) {
@@ -42,7 +43,8 @@ function rigidProps(objects) {
   }
   wall(0, 0.76, -1.7, 1.95, 0.69, 0.76)
   wall(-2.49, 0.6, 0.14, 0.52, 0.56, 1.58)
-  wall(0.02, 0.88, 0, 0.53, 0.78, 0.51)
+  const seat = wall(0.02, 0.88, 0, 0.53, 0.78, 0.51)
+  const home = objects.chair.position.z
   wall(2.48, 0.53, -1.54, 0.39, 0.48, 0.39)
   wall(-2.36, 0.5, 2.2, 0.27, 0.44, 0.28)
   wall(0.38, 0.1, 0.709, 1.88, 0.037, 1.325)
@@ -69,6 +71,8 @@ function rigidProps(objects) {
       body.angularVelocity.set(2, 3, -5)
     },
     update(dt) {
+      seat.position.z = objects.chair.position.z - home
+      seat.aabbNeedsUpdate = true
       world.step(1 / 60, dt, 5)
       ball.position.copy(body.position)
       ball.quaternion.copy(body.quaternion)
@@ -118,6 +122,9 @@ export async function mount(el, pick) {
   monitor.position.set(-0.13, 2, -1.5)
   scene.add(sun, sky, lamp, monitor)
   const physics = rigidProps(objects)
+  const resident = host(scene, objects, physics)
+  let asleep = false,
+    idle
   const center = new T.Vector3(0, 1.91, 0),
     aim = center.clone(),
     destination = center.clone()
@@ -230,9 +237,11 @@ export async function mount(el, pick) {
   }
   function draw(t) {
     frame = 0
+    if (asleep) return
     const dt = Math.min(0.05, (t - last) / 1000)
     last = t
     const moving = physics.update(dt)
+    const busy = !reduced && resident.step(dt)
     const { x, y, z } = objects.ball.position
     ballShade.position.set(
       x,
@@ -272,6 +281,7 @@ export async function mount(el, pick) {
     renderer.render(scene, camera)
     if (
       moving ||
+      busy ||
       spin ||
       springs.size ||
       Math.abs(angle - target) > 0.0001 ||
@@ -279,8 +289,10 @@ export async function mount(el, pick) {
       aim.distanceTo(destination) > 0.001
     )
       invalidate()
+    else if (!reduced) idle = setTimeout(invalidate, 80)
   }
   function invalidate() {
+    clearTimeout(idle)
     frame ||= requestAnimationFrame(draw)
   }
   function resize() {
@@ -341,6 +353,7 @@ export async function mount(el, pick) {
     if (!name || name === 'shell') return
     pick(name)
     if (name === 'ball' || name.startsWith('cube')) physics.kick(name)
+    if (name === 'ball' && !reduced) resident.act('ball')
     if (!reduced) {
       if (name === 'chair') spin += Math.PI * 2
       if (
@@ -368,6 +381,14 @@ export async function mount(el, pick) {
   el.prepend(renderer.domElement)
   el.querySelector('img').hidden = true
   return {
+    music() {
+      if (!reduced) resident.act('music')
+      invalidate()
+    },
+    sleep(state) {
+      asleep = state
+      if (!state) invalidate()
+    },
     focus(name) {
       tip.hidden = true
       const obj = objects[focusPoints[name]]

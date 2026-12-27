@@ -80,8 +80,8 @@ export const projects = [
     'abc.jpg',
   ],
   [
-    'Mythos · Mobile QA Game',
-    'A game master hosts a live trivia arena. Players build decks and use their answers to fuel turn-based fantasy battles.',
+    'Mythos · Card Arena & Tactical Battles',
+    'In Card Arena, a game master hosts live trivia. Players build decks and earn mana with correct answers. Tactical Battles brings the duel onto a grid, where spell range, cover and positioning shape each turn.',
     'TypeScript · PixiJS · Socket.IO',
     'mythos.jpg',
   ],

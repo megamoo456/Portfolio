@@ -1,9 +1,12 @@
 import * as T from 'three'
+import { createLife } from './life.js'
 
 // Tile the static geometry so streets outside the camera cost no draw calls.
 // Coordinates are in metres. All furniture and walls share the same palette.
 export function createTown(scene) {
   const colliders = []
+  const panes = [],
+    lamps = []
   const tiles = new Map(),
     palette = new Map(),
     shapes = new Map()
@@ -344,7 +347,13 @@ export function createTown(scene) {
       box(x, 1.26, front, w - 0.72, 2.36, 0.13, ink)
       box(x, 0.69, front + 0.12, w - 0.62, 1.36, 0.44, c)
       box(x, 1.39, front + 0.12, w - 0.48, 0.14, 0.54, oak)
-      banner(x, 2.58, front + 0.53, w - 0.16, c)
+      banner(
+        x,
+        kind === 'tools' ? 2.89 : 2.58,
+        front + (kind === 'tools' ? 0.21 : 0.53),
+        w - 0.16,
+        c,
+      )
       for (let k = -2; k <= 2; k++) {
         box(
           x + k * 0.71,
@@ -370,6 +379,7 @@ export function createTown(scene) {
         const wx = x + w * 0.325 * k
         box(wx, 1.5, front, 0.86, 1.07, 0.16, c)
         box(wx, 1.5, front + 0.07, 0.53, 0.89, 0.07, navy)
+        panes.push([wx, 1.5, front + 0.109, 0.53, 0.89, 0.008])
         box(wx, 1.5, front + 0.12, 0.043, 0.93, 0.04, white)
         box(wx, 1.5, front + 0.12, 0.55, 0.05, 0.04, white)
         box(wx, 0.91, front + 0.13, 1, 0.15, 0.4, white)
@@ -401,7 +411,7 @@ export function createTown(scene) {
     [-19, -12],
     [-8, -14],
     [-6, -2],
-    [-18, 6.25],
+    [-20.74, 6.25],
     [-8, 16.95],
     [2, 26.7],
     [-18, 26.4],
@@ -442,18 +452,7 @@ export function createTown(scene) {
       )
     }
     box(x, 1.17, z + 0.08, 1.42, 0.085, 0.78, navy)
-    box(x, 1.64, z - 0.23, 1.46, 0.94, 0.11, navy, -0.1)
-    box(x, 1.64, z - 0.165, 1.32, 0.78, 0.025, sky, -0.1)
     for (let i = 0; i < 3; i++) {
-      box(
-        x - 0.24,
-        1.85 - i * 0.18,
-        z - 0.14 + i * 0.019,
-        0.53 + i * 0.09,
-        0.065,
-        0.04,
-        cream,
-      )
       box(x, 1.218, z + 0.06 + i * 0.1, 1.14, 0.014, 0.06, 0x647c92)
       box(
         x + 1.04,
@@ -558,13 +557,14 @@ export function createTown(scene) {
     drum(x, 0.8, z, 0.66, 0.132, cream)
     drum(x, 0.19, z, 0.38, 0.12, ink)
     for (const k of [-1, 1]) {
-      drum(x + 0.37 * k, 0.98, z, 0.105, 0.21, red)
+      if (x !== -17.12 || k !== 1) drum(x + 0.37 * k, 0.98, z, 0.105, 0.21, red)
+      if (x === -17.12 && k === 1) continue
       box(x + 0.25 * k, 0.41, z + 0.91 * k, 0.62, 0.11, 0.59, blue)
       box(x + 0.25 * k, 0.73, z + 1.17 * k, 0.62, 0.6, 0.09, sky)
       for (const l of [-1, 1])
         box(x + 0.25 * k + l * 0.23, 0.2, z + 0.91 * k, 0.08, 0.42, 0.5, ink)
     }
-    parasol(x, z, 1.25, red)
+    if (x !== -17.12) parasol(x, z, 1.25, red)
   }
   // Five-a-side pitch, small enough to traverse on foot.
   const px = 3.4,
@@ -754,6 +754,72 @@ export function createTown(scene) {
     }
   }
   kasbah(-14, -25)
+  // The telescope and sail rig sit outside the walls and swimming lane.
+  wall(-14, -19.7, 0.8, 0.76)
+  drum(-14, 0.094, -19.7, 0.58, 0.19, ink)
+  drum(-14, 0.81, -19.7, 0.123, 1.48, blue)
+  for (const y of [0.22, 0.37, 1.34]) drum(-14, y, -19.7, 0.16, 0.088, gold)
+  blob(-14, 1.51, -19.7, 0.25, 0.23, 0.23, ink)
+  wall(10, -12.5, 3.22, 0.82)
+  for (let i = -3; i <= 3; i++) {
+    box(10, 0.024, -12.5 + i * 0.29, 3.76, 0.075, 0.269, i % 2 ? oak : wood)
+  }
+  for (const k of [-1, 1]) {
+    box(10 + k * 1.43, 0.87, -12.68, 0.12, 1.7, 0.15, oak)
+    box(10 + k * 1.43, 0.19, -12.5, 0.23, 0.21, 0.91, wood)
+  }
+  for (const y of [0.39, 1.43]) box(10, y, -12.76, 3.21, 0.14, 0.15, wood)
+  for (let i = 0; i < 3; i++) {
+    const x = 8.86 + i * 0.59,
+      c = [red, gold, sky][i]
+    const h = [2.44, 2.82, 2.53][i]
+    box(x, h / 2, -12.54, 0.48, h - 0.42, 0.15, c)
+    for (const k of [-1, 1]) {
+      drum(
+        x,
+        h / 2 + (k * (h - 0.42)) / 2,
+        -12.54,
+        0.24,
+        0.15,
+        c,
+        1,
+        12,
+        Math.PI / 2,
+      )
+      box(
+        x,
+        h * 0.69 + k * 0.135,
+        -12.448,
+        0.48,
+        0.107,
+        0.031,
+        white,
+        0,
+        0,
+        0.28,
+      )
+    }
+    box(x, 1.04, -12.44, 0.097, 1.68, 0.027, cream)
+  }
+  // Slender striped sail with a translucent-looking blue panel.
+  drum(10.36, 1.71, -12.54, 0.036, 3.4, ink)
+  tri(red, [10.4, 3.4, -12.54], [10.4, 2.27, -12.54], [11.05, 2.54, -12.54])
+  quad(
+    white,
+    [10.4, 2.27, -12.54],
+    [11.05, 2.54, -12.54],
+    [11.26, 2.24, -12.54],
+    [10.4, 1.99, -12.54],
+  )
+  quad(
+    sky,
+    [10.4, 1.99, -12.54],
+    [11.26, 2.24, -12.54],
+    [11.62, 1.17, -12.54],
+    [10.4, 0.79, -12.54],
+  )
+  tri(red, [10.4, 0.79, -12.54], [11.62, 1.17, -12.54], [10.4, 0.27, -12.54])
+  box(11, 1.23, -12.39, 1.36, 0.055, 0.072, ink, 0, 0, -0.19)
   for (const [x, z] of [
     [-10, 8.7],
     [-10.4, 15.4],
@@ -771,7 +837,7 @@ export function createTown(scene) {
     [-18, -4.58],
     [-21.3, 1.08],
     [-21.85, 17.74],
-    [-16, 19.43],
+    [-13.75, 19.43],
     [-21.4, -9.7],
     [-26.2, 10],
     [-21.75, -19.8],
@@ -786,7 +852,7 @@ export function createTown(scene) {
   for (const [x, z] of [
     [-10, 6.45],
     [3.54, 9.88],
-    [-5.21, 19.72],
+    [-5.21, 19.56],
     [-19.3, -15.76],
     [-6.5, -10],
     [-16.85, 18.98],
@@ -913,11 +979,20 @@ export function createTown(scene) {
     [-21.6, -4.9],
     [-4.25, -5.15],
     [0.34, 18.95],
+    [8.25, -11.65],
+    [-16.2, -19.7],
+    [-11.8, -19.7],
+    [5.9, 22.95],
+    [-25.7, -5.45],
+    [-25.72, 14.22],
+    [-11.13, 23],
+    [-3.25, -16.28],
   ]) {
     wall(x, z, 0.29, 0.29)
     drum(x, 0.23, z, 0.19, 0.46, ink, 0.78)
     drum(x, 1.43, z, 0.071, 2.6, ink)
     drum(x, 2.49, z, 0.17, 0.43, 0xffce63, 1.38, 6)
+    lamps.push([x, z])
     drum(x, 2.83, z, 0.34, 0.26, ink, 0.18, 6)
     drum(x, 2.26, z, 0.21, 0.08, ink)
     blob(x, 3, z, 0.076, 0.1, 0.076, gold)
@@ -1144,7 +1219,9 @@ export function createTown(scene) {
   waves.forEach((w, i) => froth.setColorAt(i, color(w.tone)))
   froth.frustumCulled = false
   scene.add(froth)
-  function update(t) {
+  const life = createLife(scene, colliders, panes, lamps)
+  function update(t, player, dt) {
+    life.update(t, player, dt)
     for (let i = 0; i < waves.length; i++) {
       const { x, z, shore, phase, r } = waves[i]
       const a = t * 1.39 + phase,
@@ -1162,5 +1239,17 @@ export function createTown(scene) {
     froth.instanceMatrix.needsUpdate = true
   }
   update(0)
-  return { colliders, update, dribble }
+  return {
+    colliders,
+    update,
+    dribble,
+    ball,
+    resetBall() {
+      velocity.set(0, 0, 0)
+      resetAt = 0
+      ball.position.set(px, 0.36, pz)
+    },
+    setNight: life.setNight,
+    action: life.action,
+  }
 }

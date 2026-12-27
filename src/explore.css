@@ -361,3 +361,113 @@
     width: 14px;
   }
 }
+
+#explorer.cinematic
+  :is(.gamebar, #pins, #atlas, #near, #walkHint, .townControls),
+#explorer.playing :is(#atlas, #pins, .gamebar, #walkHint, #near, .townControls),
+#explorer:not(.playing) #penalty,
+#explorer.expanded .townControls,
+#explorer.racing .townControls {
+  display: none;
+}
+.townControls {
+  display: flex;
+  gap: 8px;
+  position: absolute;
+  bottom: 23px;
+  right: 24px;
+}
+#explorer .townControls button {
+  padding: 12px;
+}
+#explorer.afterDark {
+  --game: #192842;
+  color: #fff4dc;
+}
+#explorer.afterDark small {
+  color: #e7d3b3;
+}
+.afterDark .minimap img {
+  filter: brightness(0.7) hue-rotate(15deg);
+}
+#penalty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4svh 0;
+  gap: 10px;
+  pointer-events: none;
+}
+#penalty b,
+#penalty span {
+  background: #142634de;
+  color: white;
+  padding: 7px 19px;
+  border-radius: 20px;
+}
+#penalty div {
+  margin-top: auto;
+  display: flex;
+  gap: 9px;
+}
+#penalty button {
+  pointer-events: auto;
+}
+#explorer #leavePitch {
+  background: #193241;
+  color: white;
+}
+@media (max-width: 830px) {
+  .townControls {
+    left: 12px;
+    top: 78px;
+    bottom: auto;
+    right: auto;
+    flex-direction: column;
+  }
+  #explorer .townControls button {
+    padding: 8px;
+  }
+  .expanded #places {
+    grid-template-columns: 1fr 1fr;
+  }
+  #explorer.expanded #atlas {
+    overflow-y: auto;
+    align-content: safe center;
+    padding: 12px;
+  }
+}
+@media (max-height: 740px) and (min-width: 761px) {
+  #explorer.expanded #atlas {
+    grid-template-columns: min(50vw, 65vh) 330px;
+  }
+  .expanded #places {
+    grid-template-columns: 1fr 1fr;
+  }
+  #explorer .place {
+    padding: 9px;
+    font-size: 12px;
+  }
+}
+
+#cafeTable {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+#explorer #readMenu {
+  background: #a33f26;
+  color: white;
+}
+@media (max-width: 480px) {
+  #explorer #cafeTable button {
+    font-size: 12px;
+    padding: 10px;
+  }
+}

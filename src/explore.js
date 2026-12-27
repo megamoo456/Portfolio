@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { createTown } from './town.js'
+import { penalty } from './keeper.js'
+import { stamp } from './activities.js'
 import { avatar, course, saveTime, rankings } from './swim.js'
 import {
   createElement,
@@ -14,6 +16,12 @@ import {
   Map,
   ArrowLeft,
   X,
+  Telescope,
+  Sailboat,
+  Sun,
+  Moon,
+  Volume2,
+  VolumeX,
 } from 'lucide'
 import './explore.css'
 
@@ -23,9 +31,11 @@ const stops = [
   ['talentoo', 'Talentoo', 4, -8, Goal],
   ['career', 'Career trail', -10, -9, Signpost],
   ['tools', 'Tool shed', -17, 1, CodeXml],
-  ['about', 'About café', -19, 14, Coffee],
+  ['about', 'About café', -17.12, 15.77, Coffee],
   ['contact', 'Post office', 3, 17, Mail],
   ['race', 'Mansoura swim', 10, 20, Waves],
+  ['fortress', 'Fort lookout', -14, -19.7, Telescope],
+  ['marina', 'Marina', 10, -12.5, Sailboat],
 ]
 const clamp = T.MathUtils.clamp
 export function createExplorer({ show, exit, play }) {
@@ -36,6 +46,8 @@ export function createExplorer({ show, exit, play }) {
  <div id="pins"></div><div id="atlas"><button id="mapToggle">Map <kbd>M</kbd></button>
  <div class="minimap"><img alt="Kélibia from above"><span id="you"></span></div><div id="places"></div></div>
  <div id="goal" hidden>Goal!</div>
+ <div id="cafeTable" hidden><button id="readMenu">E · Open menu</button><button id="drink">Sip coffee</button><button id="stepAway">Leave</button></div>
+ <div class="townControls"><button id="townLight" aria-label="Switch day and night"></button><button id="townAudio" aria-label="Toggle music"></button></div>
  <button id="near"></button><div id="walkHint">ZQSD / WASD · Move &nbsp; E · Interact &nbsp; M · Map</div>
  <div id="stick"><span></span></div>
  <div id="clock"><b></b><span></span><progress max="40" value="0"></progress></div>
@@ -69,11 +81,58 @@ export function createExplorer({ show, exit, play }) {
   sun.position.multiplyScalar(2.5)
   sun.shadow.normalBias = 0.029
   sun.shadow.bias = -0.00022
-  scene.add(sun, new T.HemisphereLight(0xfff9ee, 0xffdfc9, 1.85))
+  const sky = new T.HemisphereLight(0xfff9ee, 0xffdfc9, 1.85)
+  scene.add(sun, sky)
   const town = createTown(scene),
     player = avatar(scene),
     pos = player.root.position,
     swim = course(scene)
+  const shootout = penalty(scene, town.ball, el, play)
+  let playing = false,
+    shotView = false,
+    cafeAngle = 0
+  function light(night) {
+    town.setNight(night)
+    sky.color.set(night ? 0x909cff : 0xfff9ee)
+    sky.groundColor.set(night ? 0x835b94 : 0xffdfc9)
+    sky.intensity = night ? 0.72 : 1.85
+    sun.color.set(night ? 0x8ba6ff : 0xfff1da)
+    sun.intensity = night ? 0.69 : 2
+    scene.background.set(night ? 0x101833 : 0x70d6dd)
+    $('#townLight').replaceChildren(createElement(night ? Moon : Sun))
+    el.classList.toggle('afterDark', night)
+  }
+  function audioIcon() {
+    $('#townAudio').replaceChildren(
+      createElement(
+        document.querySelector('#sound').ariaLabel === 'Turn sound off'
+          ? Volume2
+          : VolumeX,
+      ),
+    )
+  }
+  $('#townAudio').onclick = () => {
+    document.querySelector('#sound').click()
+    audioIcon()
+  }
+  $('#townLight').onclick = () => document.querySelector('#light').click()
+  function challenge() {
+    resetInput()
+    mapToggle(false)
+    flight = null
+    playing = true
+    pos.set(3.4, 0, -7)
+    player.root.rotation.y = Math.PI
+    player.animate(0, 0, false)
+    shootout.begin()
+  }
+  function leavePitch() {
+    playing = false
+    shootout.end()
+    town.resetBall()
+    arrive(4, -8)
+  }
+  $('#leavePitch').onclick = leavePitch
   // Render the town itself once so the map cannot drift out of sync with the streets.
   const overhead = new T.OrthographicCamera(-32, 32, 32, -32, 0.1, 110)
   overhead.position.set(-2, 70, 0)
@@ -157,16 +216,50 @@ export function createExplorer({ show, exit, play }) {
     }
     pos.set(-4, 0, 13)
   }
-  function go(stop, open = false) {
-    if (run) return
+  function go(stop, open = false, sip = false) {
+    if (run || playing) return
     nearest = null
     $('#near').hidden = true
     mapToggle(false)
     const [id, , x, z] = stop
+    const from = pos.clone()
     arrive(x, z)
+    if (id === 'about') pos.set(-16.58, 0, 16.83)
+    if (id === 'contact') pos.set(4.58, 0, 17.75)
+    const end = pos.clone()
+    const begin =
+      from.distanceTo(end) < 3.1
+        ? from
+        : end.clone().add(new T.Vector3(0, 0, id === 'about' ? 1.85 : 0.76))
+    if (open && id === 'about' && !sip && from.distanceTo(end) < 0.5)
+      begin.z += 1.25
+    if (open && !sip && !reduced) pos.copy(begin)
+    if (open) town.action(sip ? 'sip' : id, elapsed)
     play(480)
     const now = performance.now()
-    flight = { until: now + (reduced ? 0 : 680), open, id }
+    const duration = reduced
+      ? 0
+      : !open
+        ? 680
+        : sip
+          ? 1850
+          : id === 'about'
+            ? 2200
+            : id === 'contact'
+              ? 1700
+              : 1380
+    flight = {
+      until: now + duration,
+      open,
+      id,
+      begin,
+      end,
+      x,
+      z,
+      sip,
+      start: now,
+    }
+    el.classList.toggle('cinematic', open)
     arrival = now
   }
   function interact(id) {
@@ -205,6 +298,22 @@ export function createExplorer({ show, exit, play }) {
   $('#mapToggle').onclick = () => mapToggle(!expanded())
   $('#goHome').onclick = exit
   $('#near').onclick = () => nearest && go(nearest, true)
+  function table(menu) {
+    $('#cafeTable').hidden = true
+    el.classList.remove('cinematic')
+    flight = null
+    if (menu) interact('about')
+  }
+  $('#readMenu').onclick = () => table(true)
+  $('#stepAway').onclick = () => table(false)
+  $('#drink').onclick = () => {
+    $('#cafeTable').hidden = true
+    go(
+      stops.find((s) => s[0] === 'about'),
+      true,
+      true,
+    )
+  }
   function endRace() {
     run = null
     el.classList.remove('racing')
@@ -235,6 +344,24 @@ export function createExplorer({ show, exit, play }) {
   window.addEventListener('keydown', (e) => {
     if (!enabled || isModal() || e.metaKey || e.ctrlKey || e.altKey) return
     const key = e.key.toLowerCase()
+    if (flight?.table) {
+      if (key === 'escape') table(false)
+      if (key === 'e' && !e.repeat) table(true)
+      return
+    }
+    if (playing) {
+      if (key === 'escape') leavePitch()
+      else if (!e.repeat) shootout.key(key)
+      e.preventDefault()
+      return
+    }
+    if (flight?.open && key === 'escape') {
+      pos.copy(flight.end)
+      flight = null
+      el.classList.remove('cinematic')
+      return
+    }
+    if (flight?.open) return
     if (key === 'escape') {
       if (run) endRace()
       else if (expanded()) mapToggle(false)
@@ -251,6 +378,11 @@ export function createExplorer({ show, exit, play }) {
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
   window.addEventListener('blur', resetInput)
   canvas.onpointerdown = (e) => {
+    if (flight?.table) {
+      table(true)
+      return
+    }
+    if (playing || flight?.open) return
     if (expanded()) {
       mapToggle(false)
       return
@@ -353,18 +485,41 @@ export function createExplorer({ show, exit, play }) {
       return
     }
     elapsed += dt
+    if (flight?.open) {
+      const a = clamp((now - flight.start) / 950, 0, 1)
+      pos.lerpVectors(
+        flight.begin,
+        flight.end,
+        flight.sip ? 1 : a * a * (3 - 2 * a),
+      )
+      player.root.rotation.y = Math.atan2(flight.x - pos.x, flight.z - pos.z)
+      if (flight.id === 'about') player.root.rotation.y = Math.PI
+      player.animate(dt, flight.sip ? 0 : Math.sin(a * Math.PI) * 2.5, false)
+      if (flight.sip) player.sip((now - flight.start) / 1000)
+    }
     if (flight && now >= flight.until) {
       const f = flight
-      flight = null
-      if (f.open) {
-        interact(f.id)
-        return
+      if (f.open && f.id === 'about' && !f.sip) {
+        f.table = true
+        f.until = Infinity
+        $('#cafeTable').hidden = false
+        stamp('about')
+      } else {
+        flight = null
+        el.classList.remove('cinematic')
+        if (f.open) {
+          pos.copy(f.end)
+          interact(f.id)
+          return
+        }
       }
     }
-    if (!expanded() && !flight) move(dt, now)
-    town.update(elapsed)
+    if (flight?.table) town.action('about', elapsed - 1)
+    if (!expanded() && !flight && !playing) move(dt, now)
+    town.update(elapsed, pos, dt)
     outline.visible = !run
-    if (town.dribble(dt, pos, elapsed)) {
+    if (playing) shootout.tick(elapsed, dt)
+    else if (town.dribble(dt, pos, elapsed)) {
       goalUntil = now + 1200
       play(840)
     }
@@ -389,6 +544,7 @@ export function createExplorer({ show, exit, play }) {
       if (pos.z <= -20) {
         const result = { time, hits: run.hits }
         saveTime(time)
+        stamp('finish')
         endRace()
         play(820)
         show('race', rankings(result))
@@ -398,11 +554,37 @@ export function createExplorer({ show, exit, play }) {
     const damp = reduced ? 1 : 1 - Math.exp(-dt * 7)
     const inFlight = clamp((now - arrival) / 680, 0, 1)
     zoom +=
-      ((run ? 0.96 : targetZoom) * (flight?.open ? 1.32 : 1) - zoom) * damp
+      ((playing
+        ? Math.min(2.55, camera.top / 4.3)
+        : run
+          ? 0.96
+          : flight?.open
+            ? flight.id === 'about' || flight.sip
+              ? 3.1
+              : 2.35
+            : targetZoom) -
+        zoom) *
+      damp
     camera.zoom = zoom * (reduced ? 1 : 1 - 0.22 * Math.sin(Math.PI * inFlight))
     camera.updateProjectionMatrix()
-    focus.lerp(new T.Vector3(pos.x, 0, pos.z - (run ? 4 : 1.35)), damp)
-    camera.position.set(run ? 0 : 12, 39, 42).add(focus)
+    focus.lerp(
+      playing
+        ? new T.Vector3(3.4, 0, -9.5)
+        : flight?.open
+          ? new T.Vector3(flight.x, 1, flight.z + 0.65)
+          : new T.Vector3(pos.x, 0, pos.z - (run ? 4 : 1.35)),
+      damp,
+    )
+    shotView += (+(playing || !!flight?.open) - shotView) * damp
+    cafeAngle +=
+      ((flight?.open && flight.id === 'about' ? 1 : 0) - cafeAngle) * damp
+    camera.position
+      .set(
+        run ? 0 : 12 * (1 - shotView) - 27 * cafeAngle,
+        39 - shotView * 12 + 5 * cafeAngle,
+        42 - 12 * cafeAngle,
+      )
+      .add(focus)
     camera.lookAt(focus)
     camera.updateMatrixWorld()
     if (!run) {
@@ -429,7 +611,18 @@ export function createExplorer({ show, exit, play }) {
   }
   return {
     startRace,
+    light,
+    challenge,
+    sip() {
+      go(
+        stops.find((s) => s[0] === 'about'),
+        true,
+        true,
+      )
+    },
     enter() {
+      light(document.body.classList.contains('night'))
+      audioIcon()
       enabled = true
       last = arrival = performance.now()
       lockUntil = last + 1100
@@ -453,6 +646,8 @@ export function createExplorer({ show, exit, play }) {
       targetZoom = clamp(targetZoom - delta * 0.001, 0.7, 1.5)
     },
     leave() {
+      if (playing) leavePitch()
+      el.classList.remove('cinematic')
       enabled = false
       cancelAnimationFrame(frame)
       resetInput()

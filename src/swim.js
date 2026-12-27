@@ -55,6 +55,12 @@ export function avatar(scene) {
   let phase = 0
   return {
     root,
+    sip(t) {
+      const lift = Math.min(1, t / 0.56, Math.max(0, (1.65 - t) / 0.62))
+      limbs[1].arm.rotation.x = -1.72 * lift
+      limbs[1].arm.rotation.z = 0.14 - 0.6 * lift
+      torso.rotation.x = 0.11 * lift
+    },
     animate(dt, speed, swim) {
       phase += dt * (speed * 2.35 + 1)
       torso.rotation.x = swim ? 1.34 : 0

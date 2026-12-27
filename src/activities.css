@@ -1,0 +1,108 @@
+dialog:is([data-section='postcard'], [data-section='marina']) {
+  background: #fff6e4;
+  color: #173348;
+  --muted: #505653;
+  --panel: #fff4db;
+  --ink: #173348;
+}
+dialog[data-section='fortress'] {
+  --panel: #142633;
+  background: var(--panel);
+  color: #ffedc6;
+  --muted: #decdb3;
+  --ink: #fff0c0;
+  text-align: center;
+}
+#stamps,
+.winds svg {
+  width: 100%;
+  height: auto;
+  border-radius: 13px;
+}
+#stamps {
+  position: static;
+  display: block;
+  border: 4px double #c99563;
+}
+.winds {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  background: #ade7ed;
+  border-radius: 18px;
+}
+.winds div {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+.winds button,
+.dial button {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff6de;
+  color: #243146;
+  font-weight: 800;
+}
+.winds button[aria-pressed],
+.dial button[aria-pressed='true'] {
+  background: #ff642d;
+  color: white;
+}
+.winds .panel {
+  fill: #fff9;
+  transition: fill 0.4s;
+}
+.sailing {
+  animation: sail 4s infinite ease-in-out;
+}
+@keyframes sail {
+  50% {
+    transform: translate(35px, -6px) rotate(2deg);
+  }
+}
+.scope {
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 28vh, 250px);
+  aspect-ratio: 1;
+  margin: auto;
+  background:
+    linear-gradient(#10273b20, #14354a77),
+    url(/lookout.jpg) center/260% auto;
+  border: 8px solid #cc9657;
+  outline: 3px solid #71583b;
+  border-radius: 50%;
+  transition: background-position 0.65s;
+  box-shadow: inset 0 0 36px #13161acc;
+}
+.scope span {
+  font: bold 40px Georgia;
+  color: white;
+  text-shadow: 0 3px 8px #162d55;
+}
+#epoch h3 {
+  font: italic bold 26px Georgia;
+  margin-bottom: 5px;
+}
+.dial {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 510px) {
+  .winds {
+    grid-template-columns: auto;
+  }
+  .winds div {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .winds button,
+  .dial button {
+    padding: 9px;
+    font-size: 12px;
+  }
+}

@@ -1,9 +1,6 @@
 import './sections.css'
 import { projects } from './projects.js'
 
-const next = (page, label) =>
-  `<button class="folio-link" data-page="${page}">${label}<span aria-hidden="true">→</span></button>`
-
 function tags(stack) {
   return `<ul class="folio-tags">${stack
     .split(' · ')
@@ -17,24 +14,77 @@ const demos = {
   'aphrodite.png': 'Aphrodite back office · Order calendar',
   'promo.png': 'Promotional Mobile App · Campaign map and offers',
 }
+export const workMedia = (file) =>
+  window.portfolioMedia?.['/work/' + file] || '/work/' + file
 
 function preview(file, name) {
   const label = demos[file] || name + ' preview'
-  return `<figure><img loading="lazy" src="/work/${file}" alt="${label}">${demos[file] ? `<figcaption>${label}</figcaption>` : ''}</figure>`
+  return `<figure><img loading="lazy" src="${workMedia(file)}" alt="${label}">${demos[file] ? `<figcaption>${label}</figcaption>` : ''}</figure>`
 }
 
-function entry([name, copy, stack, file, status, extra, note], i) {
-  return `<details class="folio-entry" ${i === 0 ? 'open' : ''}>
-    <summary><span class="folio-index">${String(i + 1).padStart(2, '0')}</span>
-      <span>${name}</span>${status ? `<span class="folio-status" data-status="${status}">${status}</span>` : ''}
-    </summary>
-    ${file ? preview(file, name) : ''}
+function filePreview(index) {
+  const [name, copy, stack, file, status, extra, note] = projects[index]
+  const reel = {
+    'talentoo.jpg': 'talentoo-tour.mp4',
+    'mythos.jpg': 'mythos-tour.mp4',
+  }[file]
+  return `<div class="file-label">PROJECT ${pad(index + 1)} ${status ? `<b>${status}</b>` : ''}</div>
+    <h3>${name}</h3>
+    ${reel ? `<video controls playsinline preload="metadata" poster="${workMedia(file)}" src="${workMedia(reel)}" aria-label="${name} walkthrough"></video>` : ''}
     <p>${copy}</p>
     ${tags(stack)}
+    ${file ? preview(file, name) : ''}
     ${extra ? preview(extra, name) : ''}
-    ${note ? `<small>${note}</small>` : ''}
-    ${i === 0 ? next('talentoo', 'Watch the Talentoo tour') : ''}
-  </details>`
+    ${note ? `<small>${note}</small>` : ''}`
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+const files = `
+  <div class="file-toolbar">
+    <button id="prevFile" aria-label="Previous project">←</button>
+    <button id="nextFile" aria-label="Next project">→</button>
+    <div class="file-path">Amin <span>›</span> Projects <span>›</span> <b>${projects[0][0]}</b></div>
+    <select id="projectPicker" aria-label="Choose a project">
+      ${projects.map(([title], i) => `<option value="${i}">${pad(i + 1)}  ${title}</option>`).join('')}
+    </select>
+  </div>
+  <div class="file-window">
+    <div class="file-tree" role="group" aria-label="Project folders">
+      ${projects.map(([title], i) => `<button data-project="${i}" aria-pressed="${i === 0}"><i aria-hidden="true"></i>${title}</button>`).join('')}
+    </div>
+    <div class="file-preview" tabindex="0" role="region" aria-label="Selected project">${filePreview(0)}</div>
+  </div>
+  <div class="file-footer">${projects.length} folders <span aria-live="polite">01 / ${projects.length}</span></div>`
+
+function browseFiles(article) {
+  const buttons = [...article.querySelectorAll('[data-project]')]
+  const picker = article.querySelector('#projectPicker')
+  const pane = article.querySelector('.file-preview')
+  function choose(index) {
+    index = (index + projects.length) % projects.length
+    const selected = buttons[index]
+    article
+      .querySelector('[data-project][aria-pressed=true]')
+      .setAttribute('aria-pressed', 'false')
+    picker.selectedIndex = index
+    selected.setAttribute('aria-pressed', 'true')
+    const list = selected.parentElement
+    const offset =
+      selected.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (offset < 0 || offset + selected.offsetHeight > list.clientHeight)
+      list.scrollTop += offset - list.clientHeight / 2
+    pane.innerHTML = filePreview(index)
+    pane.scrollTop = 0
+    article.querySelector('.file-path b').textContent = projects[index][0]
+    article.querySelector('.file-footer span').textContent =
+      pad(index + 1) + ' / ' + projects.length
+  }
+  buttons.forEach((button, index) => (button.onclick = () => choose(index)))
+  picker.onchange = () => choose(picker.selectedIndex)
+  article.querySelector('#prevFile').onclick = () =>
+    choose(picker.selectedIndex - 1)
+  article.querySelector('#nextFile').onclick = () =>
+    choose(picker.selectedIndex + 1)
 }
 
 const tools = [
@@ -92,7 +142,7 @@ const roles = [
 ]
 
 // A small linocut-style Tunisian coast for the personal pages.
-const coast = `<svg class="folio-print" viewBox="0 0 600 130" aria-hidden="true">
+const coast = `<svg class="folio-print" viewBox="0 0 600 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <path fill="#ffdda3" d="M0 0h600v130H0z"/>
   <circle fill="#fa5933" cx="440" cy="75" r="57"/>
   <path fill="#827e9d" d="M0 52Q65 31 119 65T280 83L0 98ZM600 46Q543 64 518 82L600 93Z"/>
@@ -107,19 +157,120 @@ const coast = `<svg class="folio-print" viewBox="0 0 600 130" aria-hidden="true"
   <path fill="#132d3c" d="M146 98h80l-9 6h-60z"/>
 </svg>`
 
+const illustrations = [
+  '<rect x="25" y="18" width="148" height="91" rx="7"/><path d="M25 39H173M37 29h3m9 0h3m9 0h3M72 54 51 73l21 19m53-38 21 19-21 19m-35 4 18-44"/>',
+  '<rect x="15" y="41" width="45" height="45" rx="6"/><rect x="135" y="9" width="50" height="45" rx="6"/><rect x="135" y="73" width="50" height="45" rx="6"/><path d="M60 63H98V30h36m-36 33v32h36m15-64h22m-22 64h22M28 63H46"/>',
+  '<ellipse cx="100" cy="26" rx="61" ry="18"/><path d="M39 26v70a61 18 0 0 0 122 0V26M39 48a61 18 0 0 0 122 0M39 72a61 18 0 0 0 122 0M53 50h2m-2 24h2m-2 24h2"/>',
+  '<path d="M63 91H44a25 25 0 1 1 7-49 37 37 0 0 1 72-3 20 20 0 0 1 34 17 18 18 0 0 1 0 35H136M100 115V55m-24 24 24-24 24 24"/>',
+]
+
+const manual = `<div class="manual-tabs" role="tablist" aria-label="Manual chapters">
+  ${tools.map(([title], i) => `<button role="tab" id="chapter-${i}" aria-selected="${i === 0}" aria-controls="tool-${i}" tabindex="${i === 0 ? 0 : -1}">${title}</button>`).join('')}
+</div>
+${tools
+  .map(
+    ([, subtitle, stack], i) => `
+  <section id="tool-${i}" role="tabpanel" tabindex="0" aria-labelledby="chapter-${i}" ${i ? 'hidden' : ''}>
+    <div class="blueprint">
+      <svg viewBox="0 0 200 130" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">${illustrations[i]}</svg>
+      <div><span>FIG. ${pad(i + 1)} / 04</span><h3>${subtitle}</h3></div>
+    </div>
+    <ul class="parts">${stack
+      .split(' · ')
+      .map((tool, j) => `<li><span>${pad(j + 1)}</span> ${tool}</li>`)
+      .join('')}</ul>
+  </section>`,
+  )
+  .join('')}`
+
+function openManual(article) {
+  const tabs = [...article.querySelectorAll('[role=tab]')]
+  tabs.forEach((tab, i) => {
+    tab.onclick = () =>
+      tabs.forEach((button, j) => {
+        button.setAttribute('aria-selected', i === j)
+        button.tabIndex = i === j ? 0 : -1
+        article.querySelector('#tool-' + j).hidden = i !== j
+      })
+    tab.onkeydown = (e) => {
+      const index = {
+        ArrowRight: (i + 1) % tabs.length,
+        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[e.key]
+      if (index === undefined) return
+      e.preventDefault()
+      tabs[index].focus()
+      tabs[index].click()
+    }
+  })
+}
+
+const journey = `
+  <div class="signpost">
+    ${coast}
+    <button id="prevRole" aria-label="Previous career stop">←</button>
+    <strong>${roles[0][0]}</strong>
+    <button id="nextRole" aria-label="Next career stop">→</button>
+  </div>
+  <div class="route" aria-label="Career stops" role="group">
+    ${roles.map(([date, company], i) => `<button aria-label="${company}, ${date}" aria-pressed="${i === 0}">${pad(i + 1)}</button>`).join('')}
+  </div>
+  <div aria-live="polite">${roles
+    .map(
+      ([, company, title, description, stack], i) => `
+    <section class="role-stop" ${i ? 'hidden' : ''}>
+      <h3>${company}</h3><strong>${title} · Tunis</strong>
+      <p>${description}</p>${tags(stack)}
+    </section>`,
+    )
+    .join('')}</div>`
+
+function followRoute(article) {
+  let active = 0
+  const markers = [...article.querySelectorAll('.route button')]
+  const stops = article.querySelectorAll('.role-stop')
+  const move = (index) => {
+    active = (index + roles.length) % roles.length
+    markers.forEach((marker, i) => {
+      marker.setAttribute('aria-pressed', i === active)
+      stops[i].hidden = i !== active
+    })
+    article.querySelector('.signpost strong').textContent = roles[active][0]
+  }
+  markers.forEach((marker, i) => (marker.onclick = () => move(i)))
+  article.querySelector('#prevRole').onclick = () => move(active - 1)
+  article.querySelector('#nextRole').onclick = () => move(active + 1)
+  article.closest('dialog').onkeydown = (e) => {
+    if (e.key === 'ArrowRight') move(active + 1)
+    if (e.key === 'ArrowLeft') move(active - 1)
+  }
+}
+
+export function enhanceSection(name) {
+  const article = document.querySelector('dialog article')
+  article.closest('dialog').onkeydown = null
+  if (name === 'work') browseFiles(article)
+  if (name === 'career') followRoute(article)
+  if (name === 'tools') openManual(article)
+  if (name === 'race')
+    article.querySelector('h2').insertAdjacentHTML('afterend', coast)
+}
+
 export const sections = {
-  work: [
-    'Project archive',
-    'Selected work',
-    `
-    ${projects.map(entry).join('')}
-    ${next('tools', 'Explore my toolkit')}`,
-  ],
+  work: ['Project archive', 'Selected work', files],
+  tools: ['Workshop manual', 'Tools of the trade', manual],
+  career: ['Career journey', 'Professional experience', journey],
   about: [
-    'About me',
+    'Café de Kélibia',
     'Hi, I’m Amin.',
     `
-    ${coast}
+    <div class="coffee-order">
+      <button id="sipCoffee"><span class="cup" aria-hidden="true"></span>Sip coffee</button>
+      <button id="postcard"><span class="postmark" aria-hidden="true">✦</span>Stamps</button>
+    </div>
+    <h3 class="menu-title">House blend</h3>
     <p class="folio-lead">I'm a <strong>Senior Full Stack Engineer</strong> with a deep passion for building systems that scale. Currently at <strong>Digital Identity</strong> in Tunis, I architect and deliver enterprise-grade web and mobile solutions used by thousands daily.</p>
     <div class="folio-numbers">
       <span><b>3+</b>Years of experience</span>
@@ -129,44 +280,26 @@ export const sections = {
     <p>From real-time CRM platforms to EV charging networks, I bridge the gap between <strong>elegant UI/UX</strong> and <strong>robust backend architecture</strong> — making sure every layer of the stack is optimized, maintainable, and delightful to use.</p>
     <p>My toolkit spans the entire modern JavaScript ecosystem — React, Next.js, Node.js, TypeScript — backed by solid database expertise and DevOps know-how.</p>
     <p>I graduated from ESPRIT in 2022. Away from the keyboard, you’ll find me swimming or windsurfing.</p>
-    ${next('career', 'Career journey')}${next('tools', 'Tools of the trade')}${next('contact', 'Get in touch')}`,
-  ],
-  tools: [
-    'Tech stack',
-    'Tools of the trade',
-    `
-    ${tools
-      .map(
-        ([title, subtitle, stack]) => `<section class="folio-stack">
-      <h3>${title}</h3><span>${subtitle}</span>${tags(stack)}
-    </section>`,
-      )
-      .join('')}
-    ${next('work', 'See the projects')}${next('career', 'Career journey')}`,
-  ],
-  career: [
-    'Career journey',
-    'Professional experience',
-    `
-    <ol class="folio-roles">${roles
-      .map(
-        ([dates, company, title, description, stack]) => `
-      <li><span>${dates}</span><h3>${company}</h3><strong>${title} · Tunis</strong>
-      <p>${description}</p>${tags(stack)}</li>`,
-      )
-      .join('')}</ol>
-    ${next('work', 'View my work')}${next('contact', 'Get in touch')}`,
+
+    <div class="menu-signature">✦ &nbsp; Tunis, Tunisia &nbsp; ✦</div>`,
   ],
   contact: [
-    'Contact',
+    'Post office · Tunis',
     'Let’s talk.',
     `
-    ${coast}
+    <div class="mail-pocket" aria-hidden="true"><span>AB</span></div>
+    <div class="letter">
+      <div class="postage">TUNIS<br>✦<br>TN</div>
+      <b>Hello,</b>
     <p class="folio-lead">Whether it's a new project, a collaboration, or just a tech chat — I'm always open. Drop me a line and I'll get back to you quickly.</p>
+
+      <div class="signature">Amin Ben Cheikh</div>
     <div class="folio-mail"><a href="mailto:amin.bencheikh97@gmail.com">amin.bencheikh97@gmail.com</a>
       <button id="copy" class="cta">Copy email</button></div>
     <a class="folio-link" href="https://www.linkedin.com/in/amin-ben-cheikh-04585a179" target="_blank" rel="noopener noreferrer">LinkedIn · Amin Ben Cheikh <span aria-hidden="true">↗</span></a>
     <a class="folio-link" href="https://github.com/megamoo456" target="_blank" rel="noopener noreferrer">GitHub · @megamoo456 <span aria-hidden="true">↗</span></a>
+
+      <details><summary>amin.json</summary>
     <figure class="folio-profile">
       <figcaption>amin.json — profile</figcaption>
       <pre>{
@@ -179,17 +312,22 @@ export const sections = {
   "passion": "Scalable &amp; Real-time Systems"
 }</pre>
       <code>$ hire amin --asap</code>
-    </figure>`,
+
+        </figure>
+      </details>
+    </div>`,
   ],
   talentoo: [
-    'Featured project',
+    'Featured project · Football',
     'Talentoo',
     `
+    <div class="pitch-label">Player scouting <span>●</span> Web & mobile</div>
     <div id="tour"></div>
     <p class="folio-lead">A young player steps onto the pitch. As you scroll, the web introduction follows their journey into the world of scouting.</p>
     ${tags(projects[0][2])}
     <p>Players build profiles and share performance videos. Scouts at clubs and academies can search, filter prospects and watch their play.</p>
     <p>Parents control junior accounts. Direct messaging to minors is disabled.</p>
-    ${next('work', 'All projects')}`,
+
+    <button id="playFootball">Play keeper challenge <span aria-hidden="true">→</span></button>`,
   ],
 }
