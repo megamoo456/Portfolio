@@ -6,58 +6,94 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 })
 try {
-  const page = await browser.newPage({ viewport: {width: 1440, height: 900} })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
-  page.on('pageerror', error => errors.push(error.message))
-  await page.route('http://portfolio.test/**', route => {
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route('http://portfolio.test/**', (route) => {
     const path = new URL(route.request().url()).pathname
-    return route.fulfill({ path: 'dist' + (path === '/' ? '/index.html' : path) })
+    return route.fulfill({
+      path: 'dist' + (path === '/' ? '/index.html' : path),
+    })
   })
   await page.goto('http://portfolio.test/')
   await page.waitForSelector('canvas')
   await page.locator('.spot[data-page="work"]').click()
-  assert.equal(await page.locator('details').count(), 14)
+  await page.waitForSelector('dialog[open]')
+  assert.equal(await page.locator('details').count(), 19)
   for (const entry of await page.locator('details').all()) {
-    if (!await entry.evaluate(el => el.open)) await entry.locator('summary').click()
-    const image = entry.locator('img')
-    if (await image.count()) {
+    if (!(await entry.evaluate((el) => el.open)))
+      await entry.locator('summary').click()
+    for (const image of await entry.locator('img').all()) {
       await image.scrollIntoViewIfNeeded()
-      await image.evaluate(img => img.decode())
+      await image.evaluate((img) => img.decode())
     }
   }
   await page.keyboard.press('Escape')
-  const region = {clip:{x:1030, y:611, width:90, height:96}}
-  await page.mouse.move(1072,658)
+  await page.waitForTimeout(1100)
+  const region = { clip: { x: 1030, y: 611, width: 90, height: 96 } }
+  await page.mouse.move(1072, 658)
   const before = await page.screenshot(region)
-  await page.mouse.click(1072,658)
+  await page.mouse.click(1072, 658)
   await page.waitForTimeout(200)
-  assert(!before.equals(await page.screenshot(region)), 'Basketball did not move')
-  await page.mouse.click(989,342)
+  assert(
+    !before.equals(await page.screenshot(region)),
+    'Basketball did not move',
+  )
+  await page.mouse.click(989, 342)
   assert(await page.locator('body.night').count(), 'Lamp did not turn on')
   await page.locator('#light').click()
   const spot = page.locator('.spot[data-page="about"]')
   const x = (await spot.boundingBox()).x
-  await page.mouse.move(808,609)
+  await page.mouse.move(808, 609)
   await page.mouse.down()
-  await page.mouse.move(982,609,{steps:6})
+  await page.mouse.move(982, 609, { steps: 6 })
   await page.mouse.up()
   await page.waitForTimeout(450)
-  assert(Math.abs((await spot.boundingBox()).x-x)>10, 'Drag did not rotate')
+  assert(Math.abs((await spot.boundingBox()).x - x) > 10, 'Drag did not rotate')
   await page.setViewportSize({ width: 390, height: 844 })
   await spot.click()
   assert.match(await page.locator('article h2').innerText(), /Amin/)
   await page.keyboard.press('Escape')
   await page.locator('.talk').click()
-  assert.equal(await page.locator('article a').count(), 1)
+  await page.waitForSelector('article a')
+  assert.equal(await page.locator('article a').count(), 3)
   await page.keyboard.press('Escape')
-  await page.route('**/office.glb', route => route.abort())
+  await page.mouse.wheel(0, 190)
+  await page.waitForSelector('#explorer.visible')
+  assert.equal(await page.locator('.dot').count(), 8)
+  for (const [stop, title] of [
+    ['career', 'Professional experience'],
+    ['tools', 'Tools of the trade'],
+    ['talentoo', 'Talentoo'],
+    ['race', 'Mansoura → Petit Paris'],
+  ]) {
+    await page.keyboard.press('m')
+    await page.locator(`.place[data-stop="${stop}"]`).click()
+    await page.waitForSelector('#near:not([hidden])')
+    await page.keyboard.press('e')
+    await page.waitForSelector('article h2')
+    assert.equal(await page.locator('article h2').textContent(), title)
+    if (stop === 'talentoo') {
+      await page.locator('video').evaluate((video) => video.play())
+    }
+    if (stop !== 'race') await page.keyboard.press('Escape')
+  }
+  await page.locator('#startRace').click()
+  await page.keyboard.down('z')
+  await page.waitForSelector('#clock progress[value]:not([value="0"])')
+  await page.keyboard.up('z')
+  await page.locator('#quitSwim').click()
+  await page.locator('#goHome').click()
+  await page.route('**/office.glb', (route) => route.abort())
   await page.reload()
-  await page.waitForSelector('#drag', {state:'hidden'})
-  await page.locator('.fallback').evaluate(img=>img.decode())
+  await page.waitForSelector('#drag', { state: 'hidden' })
+  await page.locator('.fallback').evaluate((img) => img.decode())
   await page.locator('.cta').click()
   assert(await page.locator('dialog').isVisible())
-  assert.deepEqual(errors,[])
-  console.log('Archive, media, ball, lamp, camera, mobile panels and fallback passed.')
+  assert.deepEqual(errors, [])
+  console.log(
+    'Archive, media, office physics, mobile panels, teleport, swim, tour and fallback passed.',
+  )
 } finally {
   await browser.close()
 }

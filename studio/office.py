@@ -193,6 +193,53 @@ for i in range(3):
     b.ops.mesh.primitive_torus_add(major_radius=.378,minor_radius=.012,major_segments=36,minor_segments=6,location=(2.178,-1.43,.452),rotation=[(.28,.4,.1),(1.8,.1,.2),(.1,1.94,.5)][i])
     finish('562c24')
 
+group='mug'
+cyl(-1.284,1.197,1.576,.117,.255,white,.14)
+cyl(-1.284,1.197,1.707,.117,.009,'543425')
+cyl(-1.284,1.197,1.548,.129,.048,teal)
+b.ops.mesh.primitive_torus_add(major_radius=.072,minor_radius=.021,major_segments=20,minor_segments=8,location=(-1.146,1.197,1.586),rotation=(pi/2,0,0))
+finish(white)
+group='clock'
+rod((-3,-2.105,2.927),(-2.86,-2.105,2.927),.464,'184955',n=44)
+rod((-2.86,-2.105,2.927),(-2.84,-2.105,2.927),.407,white,n=44)
+for i in range(12):
+    a=i*pi/6
+    ball(-2.815,-2.105+.344*cos(a),2.927+.344*sin(a),.015,.023,.023,dark)
+for y,z in [(-1.938,3.117),(-2.357,3.071)]:
+    rod((-2.8,-2.105,2.927),(-2.8,y,z),.022,dark)
+ball(-2.78,-2.105,2.927,.038,.051,.051,coral)
+group='lights'
+for i in range(18):
+    def cord(j): return (-2.688,-2.731+j*.287,3.985-.251*sin(pi*j/18))
+    rod(cord(i),cord(i+1),.012,dark)
+    if i%2:
+        x,y,z=cord(i)
+        cyl(x,y,z-.046,.034,.1,wood)
+        ball(x,y,z-.132,.068,.068,.073,'fff998')
+group='board'
+ball(-2.542,2.149,1.498,.136,.395,1.456,white).rotation_euler.x=-.115
+for i in range(3):
+    box(-2.42,2.17,1.69+i*.135,.039,.71,.122,[coral,gold,teal][i],.012).rotation_euler.x=.24
+box(-2.4,2.22,2.333,.022,.044,.709,teal,.01).rotation_euler.x=-.115
+group='notebooks'
+for i in range(3):
+    a=.15*(-1)**i
+    box(-2.32,-.37,1.177+i*.102,.55,.648,.091,[teal,coral,gold][i],.017,a)
+    box(-2.308,-.366,1.177+i*.102,.554,.617,.056,white,.009,a)
+rod((-2.37,-.63,1.461),(-2.274,-.128,1.461),.023,dark)
+for i,c in enumerate([teal,gold,coral]):
+    group='cube'+str(i)
+    x=-1.49+i*.362
+    box(x,-2.309,.247,.35,.35,.35,c,.047)
+    for j in range(i+1):
+        ball(x+(j-i*.5)*.083,-2.481,.247,.032,.014,.032,white)
+group='talent'
+box(.273,1.899,2.237,.527,.022,.568,'194b5f')
+for i in [-1,1]:
+    box(.273+i*.218,1.882,2.237,.014,.01,.479,white)
+    box(.273,1.882,2.237+i*.235,.447,.01,.015,white)
+box(.273,1.88,2.237,.124,.019,.338,'70f9ed')
+box(.273,1.88,2.383,.319,.019,.084,'70f9ed')
 # Apply bevels and batch each interactive prop into a named mesh.
 for name,objects in parts.items():
     b.ops.object.select_all(action='DESELECT')

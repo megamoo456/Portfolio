@@ -16,7 +16,7 @@ import {
   CircleHelp,
   X,
 } from 'lucide'
-import { projects } from './projects.js'
+import { sections } from './sections.js'
 const $ = (s) => document.querySelector(s)
 const icons = {
   MapPin,
@@ -45,32 +45,15 @@ setInterval(clock, 10000)
 
 const dialog = $('dialog')
 const pages = {
-  work: [
-    'Project archive',
-    'Selected work',
-    projects
-      .map(
-        ([name, copy, stack, image], i) =>
-          `<details ${i === 0 ? 'open' : ''}><summary>${name}</summary>${image ? `<img loading="lazy" src="/work/${image}.jpg" alt="${name} ${image === 'keligo' ? 'brand artwork' : 'preview'}">` : ''}<p>${copy}</p><small>${stack}</small></details>`,
-      )
-      .join(''),
-  ],
-  about: [
-    'About me',
-    'Hi, I’m Amin.',
-    `<p>I’m a computer engineer based in Tunis. I work across React, React Native and Node.js, building software for teams out in the field and the people supporting them back at the office.</p>
-  <p>At Digital Identity, I’ve worked on tools that connect mobile sales teams to Sage Accounting, track drivers in real time and manage stock from one vehicle to the next.</p>
-  <p>I graduated from ESPRIT in 2022. Away from the keyboard, you’ll find me swimming or windsurfing.</p><button class="cta" data-page="contact">Get in touch ↗</button>`,
-  ],
-  contact: [
-    'Contact',
-    'Let’s talk.',
-    `<p>Have a project in mind? Tell me what you’re building.</p><p><a href="mailto:amin.bencheikh97@gmail.com">amin.bencheikh97@gmail.com</a></p><button id="copy" class="cta">Copy email</button>`,
-  ],
+  ...sections,
   help: [
     'Studio guide',
-    'Explore the office',
-    `<p>Drag sideways to rotate the room. Scroll down to open the project archive. Select a title to see its details.</p><p>The screens open my work, the framed sunset tells my story and the phone opens contact details.</p><p>Try the lamp, spin the chair or tap the basketball. The radio switches sound effects on and off.</p><p>Press Escape to return to the studio.</p>`,
+    'From desk to coast',
+    `
+   <p>Drag to orbit. Spin the chair, bounce the ball, toss the wooden blocks or click the lamp to change the lighting.</p>
+   <p>The monitor opens my projects. Try the keyboard for my tools, the clock for my career, or the artwork for my story.</p>
+   <p>Scroll down, swipe up on the room or select Kélibia to explore town. Move with ZQSD, WASD, arrow keys or a drag. Use E near a stop, or press M to teleport.</p>
+   <button class="cta" data-page="town">Explore Kélibia →</button>`,
   ],
 }
 let scene,
@@ -89,19 +72,84 @@ function play(freq = 390) {
   tone.start()
   tone.stop(now + 0.25)
 }
+
+let explorer,
+  inTown = false,
+  transition = false,
+  pending
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
+function leave() {
+  explorer?.leave()
+  inTown = false
+  scene?.focus()
+  document.body.classList.remove('travelling')
+  document.querySelector('main').inert = false
+  $('header').inert = $('footer').inert = false
+}
+async function travel() {
+  if (transition || inTown) return
+  transition = true
+  if (dialog.open) dialog.close()
+  scene?.focus('town')
+  document.body.classList.add('travelling')
+  try {
+    const [mod] = await Promise.all([
+      import('./explore.js'),
+      new Promise((r) => setTimeout(r, reduced ? 0 : 470)),
+    ])
+    explorer ??= mod.createExplorer({ show, exit: leave, play })
+    explorer.enter()
+    inTown = true
+    document.querySelector('main').inert = true
+    $('header').inert = $('footer').inert = true
+  } catch (err) {
+    console.error(err)
+    leave()
+    show('map', [
+      'Kélibia',
+      'Explore without 3D',
+      '<p>The 3D town could not load. Visit the portfolio stops directly.</p>' +
+        Object.keys(sections)
+          .map(
+            (k) =>
+              `<button class="folio-link" data-page="${k}">${sections[k][1]} →</button>`,
+          )
+          .join(''),
+    ])
+  } finally {
+    transition = false
+  }
+}
 function openPage(name) {
+  clearTimeout(pending)
+  if (transition) return
   play()
+  if (name === 'town') return travel()
   if (name === 'studio') {
+    leave()
     scene?.reset()
     return
   }
-  const [tag, title, body] = pages[name]
+  if (dialog.open || !scene || reduced || name === 'help') return show(name)
+  scene.focus(name)
+  pending = setTimeout(() => show(name), 420)
+}
+dialog.addEventListener('close', () => {
+  $('article').replaceChildren()
+  if (!inTown && !transition) scene?.focus()
+})
+function show(name, data = pages[name]) {
+  const [tag, title, body] = data
   $('.bar strong').textContent = tag
-  $('article').innerHTML =
-    `<h2 id="heading">${title}</h2>${body}` +
-    (name === 'work'
-      ? '<button class="cta" data-page="about">About me →</button>'
-      : '')
+  $('article').innerHTML = `<h2 id="heading">${title}</h2>${body}`
+  if ($('#tour'))
+    $('#tour').innerHTML =
+      '<video controls playsinline preload="metadata" poster="/work/talentoo.jpg" src="/work/talentoo-tour.mp4" aria-label="Talentoo app walkthrough"></video>'
+  if ($('#startRace'))
+    $('#startRace').onclick = () => {
+      dialog.close()
+      explorer.startRace()
+    }
   dialog.showModal()
   dialog.scrollTop = 0
   if ($('#copy'))
@@ -125,10 +173,14 @@ window.addEventListener(
   'wheel',
   (e) => {
     if (dialog.open || e.ctrlKey) return
+    if (inTown) {
+      explorer.wheel(e.deltaY)
+      return
+    }
     clearTimeout(timer)
     scroll += e.deltaY
     if (scroll > 50) {
-      openPage('work')
+      openPage('town')
       scroll = 0
     }
     timer = setTimeout(() => (scroll = 0), 260)
@@ -151,10 +203,14 @@ $('#light').onclick = () => {
   play(260)
 }
 function pick(name) {
-  if (['work', 'desk', 'keyboard', 'library'].includes(name)) openPage('work')
-  else if (['shelf', 'about'].includes(name)) openPage('about')
+  if (['work', 'desk'].includes(name)) openPage('work')
+  else if (['keyboard', 'shelf'].includes(name)) openPage('tools')
+  else if (['clock', 'library', 'notebooks'].includes(name)) openPage('career')
+  else if (['board', 'town'].includes(name)) openPage('town')
+  else if (name === 'talent') openPage('talentoo')
+  else if (['mug', 'about'].includes(name)) openPage('about')
   else if (name === 'contact') openPage('contact')
-  else if (['lamp', 'window'].includes(name)) $('#light').click()
+  else if (['lamp', 'window', 'lights'].includes(name)) $('#light').click()
   else if (name === 'radio') $('#sound').click()
   else play(name === 'ball' ? 160 : 320)
 }

@@ -518,3 +518,54 @@ body.night .fallback {
     filter: blur(19px);
   }
 }
+
+dialog {
+  width: min(720px, 96vw);
+}
+dialog[open] {
+  animation: reveal 0.32s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+#tour video {
+  display: block;
+  border-radius: 17px;
+  width: 100%;
+  max-height: 54svh;
+  background: #102037;
+}
+header,
+footer,
+.intro,
+.spot {
+  transition: opacity 0.45s;
+}
+.travelling :is(header, footer, .intro, .spot) {
+  opacity: 0;
+  pointer-events: none;
+}
+#room {
+  overflow: clip;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+}
+
+.prop-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate(-50%, -130%);
+  background: #1b302f;
+  color: white;
+  padding: 7px 12px;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 12px;
+}

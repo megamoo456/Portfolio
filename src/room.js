@@ -2,7 +2,8 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { World, Body, Sphere, Box, Vec3 } from 'cannon-es'
 
-function basketball(ball) {
+function rigidProps(objects) {
+  const ball = objects.ball
   const world = new World({ gravity: new Vec3(0, -12, 0), allowSleep: true })
   world.defaultContactMaterial.restitution = 0.65
   world.defaultContactMaterial.friction = 0.4
@@ -14,6 +15,18 @@ function basketball(ball) {
   })
   body.position.copy(ball.position)
   world.addBody(body)
+  const blocks = ['cube0', 'cube1', 'cube2'].map((name) => {
+    const mesh = objects[name]
+    const cube = new Body({
+      mass: 0.21,
+      shape: new Box(new Vec3(0.175, 0.175, 0.175)),
+      angularDamping: 0.55,
+      linearDamping: 0.45,
+    })
+    cube.position.copy(mesh.position)
+    world.addBody(cube)
+    return { cube, mesh }
+  })
   function wall(x, y, z, w, h, d) {
     world.addBody(
       new Body({
@@ -34,7 +47,19 @@ function basketball(ball) {
   wall(-2.36, 0.5, 2.2, 0.27, 0.44, 0.28)
   wall(0.38, 0.1, 0.709, 1.88, 0.037, 1.325)
   return {
-    kick() {
+    kick(name) {
+      const block = blocks.find((b) => b.mesh.name === name)
+      if (block) {
+        const { cube } = block
+        cube.wakeUp()
+        cube.velocity.set(
+          cube.position.x < 0 ? 1.75 : -1.75,
+          4.65,
+          cube.position.z > 1.8 ? -1.4 : 1.65,
+        )
+        cube.angularVelocity.set(6, 4, 8)
+        return
+      }
       body.wakeUp()
       body.velocity.set(
         body.position.x > 1 ? -2.3 : 2.5,
@@ -47,7 +72,14 @@ function basketball(ball) {
       world.step(1 / 60, dt, 5)
       ball.position.copy(body.position)
       ball.quaternion.copy(body.quaternion)
-      return body.sleepState !== Body.SLEEPING
+      for (const { cube, mesh } of blocks) {
+        mesh.position.copy(cube.position)
+        mesh.quaternion.copy(cube.quaternion)
+      }
+      return (
+        body.sleepState !== Body.SLEEPING ||
+        blocks.some((b) => b.cube.sleepState !== Body.SLEEPING)
+      )
     },
   }
 }
@@ -85,7 +117,27 @@ export async function mount(el, pick) {
   const monitor = new T.PointLight(0x7cbfff, 0, 3)
   monitor.position.set(-0.13, 2, -1.5)
   scene.add(sun, sky, lamp, monitor)
-  const physics = basketball(objects.ball)
+  const physics = rigidProps(objects)
+  const center = new T.Vector3(0, 1.91, 0),
+    aim = center.clone(),
+    destination = center.clone()
+  let magnify = 1
+  const focusPoints = {
+    work: 'work',
+    career: 'clock',
+    tools: 'keyboard',
+    town: 'window',
+    about: 'about',
+    contact: 'contact',
+    talentoo: 'talent',
+  }
+  const springs = new Map()
+  function impulse(name) {
+    const obj = objects[name]
+    if (!springs.has(obj))
+      springs.set(obj, { velocity: 0, angle: 0, rest: obj.rotation.z })
+    springs.get(obj).velocity = 1.65
+  }
   // Feathered contact shadows keep the little props grounded in both light modes.
   const shade = document.createElement('canvas')
   shade.width = shade.height = 128
@@ -130,9 +182,39 @@ export async function mount(el, pick) {
     last = 0,
     width,
     height,
-    spin = 0,
-    bump
+    spin = 0
   const ray = new T.Raycaster()
+  const tips = {
+    work: 'Project archive',
+    desk: 'Project archive',
+    talent: 'Talentoo · Watch the tour',
+    library: 'Career journey',
+    clock: '3+ years · Career journey',
+    notebooks: 'Career journey',
+    mug: 'Coffee with Amin',
+    about: 'About me',
+    contact: 'Get in touch',
+    lamp: 'Switch the lamp',
+    window: 'Change the light',
+    lights: 'Switch the lights',
+    board: 'Explore Kélibia',
+    shelf: '15+ technologies',
+    keyboard: 'Tools of the trade',
+    chair: 'Spin the chair',
+    ball: 'Bounce',
+    radio: 'Toggle sound',
+    palm: 'Shake',
+    cactus: 'Shake',
+    rug: 'Shake',
+    cube0: 'Toss a block',
+    cube1: 'Toss a block',
+    cube2: 'Toss a block',
+  }
+  const tip = document.createElement('span')
+  tip.className = 'prop-tip'
+  tip.hidden = true
+  el.append(tip)
+  el.onpointerleave = () => (tip.hidden = true)
   function hit(e) {
     const r = el.getBoundingClientRect()
     ray.setFromCamera(
@@ -159,8 +241,14 @@ export async function mount(el, pick) {
     )
     ballShade.material.opacity = Math.min(1, 0.24 / (y * y))
     angle += (target - angle) * (reduced ? 1 : 1 - Math.exp(-12 * dt))
-    camera.position.set(Math.sin(angle) * 13.6, 9.6, Math.cos(angle) * 13.6)
-    camera.lookAt(0, 1.91, 0)
+    const blend = reduced ? 1 : 1 - Math.exp(-dt * 9)
+    aim.lerp(destination, blend)
+    camera.zoom += (magnify - camera.zoom) * blend
+    camera.updateProjectionMatrix()
+    camera.position
+      .set(Math.sin(angle) * 13.6, 7.69, Math.cos(angle) * 13.6)
+      .add(aim)
+    camera.lookAt(aim)
     camera.updateMatrixWorld()
     points.forEach((point, i) => {
       const p = point.clone().project(camera)
@@ -172,13 +260,24 @@ export async function mount(el, pick) {
       objects.chair.rotation.y += step
       spin -= step
     }
-    if (bump) {
-      const progress = Math.min(1, (t - bump.t) / 540)
-      bump.obj.position.y = bump.y + 0.16 * Math.sin(progress * Math.PI)
-      if (progress === 1) bump = null
+    for (const [obj, s] of springs) {
+      s.velocity += (-110 * s.angle - 7 * s.velocity) * dt
+      s.angle += s.velocity * dt
+      obj.rotation.z = s.rest + s.angle
+      if (Math.abs(s.angle) + Math.abs(s.velocity) < 0.001) {
+        obj.rotation.z = s.rest
+        springs.delete(obj)
+      }
     }
     renderer.render(scene, camera)
-    if (moving || spin || bump || Math.abs(angle - target) > 0.0001)
+    if (
+      moving ||
+      spin ||
+      springs.size ||
+      Math.abs(angle - target) > 0.0001 ||
+      Math.abs(camera.zoom - magnify) > 0.0001 ||
+      aim.distanceTo(destination) > 0.001
+    )
       invalidate()
   }
   function invalidate() {
@@ -199,6 +298,7 @@ export async function mount(el, pick) {
   }
   new ResizeObserver(resize).observe(el)
   el.onpointerdown = (e) => {
+    tip.hidden = true
     if (e.target.closest('button')) return
     start = { x: e.clientX, y: e.clientY }
     rot = target
@@ -207,6 +307,15 @@ export async function mount(el, pick) {
   el.onpointermove = (e) => {
     if (!start) {
       const name = hit(e)
+      tip.hidden =
+        e.pointerType === 'touch' || !tips[name] || !!e.target.closest('button')
+      if (!tip.hidden) {
+        const r = el.getBoundingClientRect()
+        tip.textContent = tips[name]
+        tip.style.left =
+          T.MathUtils.clamp(e.clientX - r.left, 92, r.width - 92) + 'px'
+        tip.style.top = Math.max(45, e.clientY - r.top) + 'px'
+      }
       el.style.cursor = name && name !== 'shell' ? 'pointer' : 'grab'
       return
     }
@@ -224,21 +333,33 @@ export async function mount(el, pick) {
       dy = e.clientY - start.y
     start = null
     if (dy < -60 && Math.abs(dx) < 30) {
-      pick('work')
+      pick('town')
       return
     }
     if (Math.hypot(dx, dy) > 6) return
     const name = hit(e)
     if (!name || name === 'shell') return
     pick(name)
-    if (name === 'ball') physics.kick()
+    if (name === 'ball' || name.startsWith('cube')) physics.kick(name)
     if (!reduced) {
       if (name === 'chair') spin += Math.PI * 2
-      if (['palm', 'cactus', 'rug', 'radio'].includes(name)) {
-        if (bump) bump.obj.position.y = bump.y
-        const obj = objects[name]
-        bump = { obj, y: obj.position.y, t: performance.now() }
-      }
+      if (
+        [
+          'palm',
+          'cactus',
+          'rug',
+          'radio',
+          'mug',
+          'notebooks',
+          'lamp',
+          'board',
+          'keyboard',
+          'clock',
+          'about',
+          'contact',
+        ].includes(name)
+      )
+        impulse(name)
     }
     invalidate()
   }
@@ -247,6 +368,15 @@ export async function mount(el, pick) {
   el.prepend(renderer.domElement)
   el.querySelector('img').hidden = true
   return {
+    focus(name) {
+      tip.hidden = true
+      const obj = objects[focusPoints[name]]
+      destination.copy(obj?.position || center)
+      magnify = obj ? (name === 'town' ? 2.9 : 1.85) : 1
+      if (name === 'town') target = 1.23
+      if (!name) target = home
+      invalidate()
+    },
     reset() {
       target = home
       invalidate()

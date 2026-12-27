@@ -1,0 +1,363 @@
+#explorer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  isolation: isolate;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.48s,
+    visibility 0.48s;
+  color: #173343;
+  --game: #fffaf0;
+  user-select: none;
+  overflow: hidden;
+}
+#explorer.visible {
+  opacity: 1;
+  visibility: visible;
+}
+#explorer canvas {
+  touch-action: none;
+  cursor: grab;
+}
+#explorer canvas:active {
+  cursor: grabbing;
+}
+#explorer [hidden],
+#explorer:not(.racing) #clock,
+#explorer:not(.racing) #quitSwim,
+#explorer.racing :is(#atlas, #walkHint, #near, #pins, .gamebar),
+#explorer.expanded :is(#near, #pins, #walkHint) {
+  display: none;
+}
+#explorer button,
+#walkHint,
+#clock,
+.gamebar,
+.minimap {
+  box-shadow:
+    0 4px 0 #18364129,
+    0 5px 18px #1f384029;
+  background: var(--game);
+  border-radius: 50px;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 12px 18px;
+  gap: 8px;
+}
+#explorer button:hover,
+#explorer button:focus-visible,
+#explorer #near,
+.pin[data-stop='talentoo'] {
+  background: #ff5829;
+  color: white;
+}
+.gamebar,
+#atlas,
+#clock,
+#quitSwim,
+#walkHint,
+#near,
+.pin,
+#stick {
+  position: absolute;
+}
+.gamebar {
+  top: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  padding: 6px 20px 6px 6px;
+  gap: 16px;
+}
+.gamebar b {
+  line-height: 1.1;
+  font-size: 17px;
+}
+.gamebar small {
+  font-size: 11px;
+  margin: 4px 0 0;
+}
+#explorer #goHome {
+  background: #183746;
+  color: white;
+  box-shadow: none;
+}
+#atlas {
+  top: 24px;
+  right: 24px;
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+  z-index: 2;
+}
+.minimap {
+  width: 174px;
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 32px;
+  border: 5px solid var(--game);
+  padding: 0;
+  background: #5bd2df;
+}
+.minimap > svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 27px;
+}
+#explorer .dot,
+#you {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  width: 17px;
+  height: 17px;
+  background: #163c51;
+  border: 2.5px solid #fff;
+  box-shadow: 0 1px 4px #152c3d75;
+  border-radius: 50%;
+}
+#explorer .dot[data-stop='talentoo'] {
+  background: #f95425;
+}
+#explorer .dot:hover {
+  background: #ff5829;
+  scale: 1.12;
+}
+#you {
+  background: #1374ff;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  box-shadow: 0 0 0 5px #2a67ff50;
+}
+#explorer .dot svg,
+#places {
+  display: none;
+}
+#explorer.expanded #atlas {
+  inset: 0;
+  align-content: center;
+  justify-content: center;
+  grid-template-columns: min(58vw, 65vh) minmax(180px, 230px);
+  background: #162d4166;
+  backdrop-filter: blur(6px);
+  gap: 20px;
+}
+.expanded .minimap {
+  width: 100%;
+}
+#explorer.expanded .dot {
+  width: 34px;
+  height: 34px;
+}
+#explorer.expanded .dot svg {
+  display: block;
+  width: 17px;
+}
+#explorer.expanded #mapToggle {
+  grid-column: 1/-1;
+  justify-self: end;
+}
+.expanded #places {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  justify-self: stretch;
+}
+#explorer .place {
+  justify-content: start;
+}
+#explorer .pin {
+  padding: 9px;
+  border: 3px solid white;
+  background: #17394b;
+  color: white;
+  transform: translate(-50%, -100%);
+  gap: 7px;
+  white-space: nowrap;
+}
+#explorer .pin[data-stop='talentoo'] {
+  background: #ff5829;
+}
+.pin:after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: white;
+}
+.pin span {
+  display: none;
+}
+.pin:is(.close, :hover, :focus-visible, [data-stop='talentoo']) span {
+  display: inline;
+  padding-right: 5px;
+}
+#walkHint,
+#near,
+#clock {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#walkHint {
+  bottom: 24px;
+  font-size: 13px;
+}
+#near {
+  bottom: 90px;
+}
+#stick {
+  display: none;
+  transform: translate(-50%, -50%);
+  height: 98px;
+  width: 98px;
+  background: #ffffff52;
+  border: 2px solid white;
+  border-radius: 50%;
+  place-items: center;
+  pointer-events: none;
+}
+#stick span {
+  background: white;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+#clock {
+  top: 24px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  padding: 12px 26px;
+  border-radius: 24px;
+  min-width: 280px;
+  gap: 6px 16px;
+}
+#clock b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+#clock progress {
+  width: 100%;
+  accent-color: #ff5829;
+  grid-column: 1/-1;
+  height: 9px;
+}
+#quitSwim {
+  bottom: 24px;
+  left: 24px;
+}
+.times {
+  padding: 0;
+}
+.times li {
+  padding: 10px 0;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  font-weight: 800;
+}
+@media (max-width: 760px), (max-height: 550px) {
+  .gamebar {
+    left: 12px;
+    top: 12px;
+    padding: 4px 11px 4px 4px;
+    gap: 9px;
+  }
+  .gamebar small {
+    display: none;
+  }
+  #atlas {
+    right: 12px;
+    top: 12px;
+  }
+  .minimap {
+    width: 128px;
+  }
+  #explorer .dot {
+    width: 14px;
+    height: 14px;
+  }
+  #explorer .pin {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #explorer button {
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+  #explorer .pin svg {
+    width: 16px;
+    height: 16px;
+  }
+  #walkHint {
+    font-size: 0;
+    padding: 12px 18px;
+  }
+  #walkHint:before {
+    content: 'Drag to move · Tap a marker';
+    font-size: 13px;
+  }
+  #explorer.expanded #atlas {
+    grid-template-columns: min(84vw, 48svh);
+    gap: 12px;
+    overflow: auto;
+  }
+  .expanded #places {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #explorer .place {
+    font-size: 11px;
+    gap: 5px;
+    padding: 8px;
+  }
+  #explorer .place svg {
+    width: 15px;
+  }
+  #explorer.expanded .dot {
+    width: 25px;
+    height: 25px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #explorer.expanded #atlas {
+    grid-template-columns: 68vh 42vw;
+  }
+  .expanded #places {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.minimap img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 27px;
+}
+#explorer .dot {
+  color: white;
+}
+#goal {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-6deg);
+  font-size: 54px;
+  font-weight: 850;
+  color: #fff;
+  filter: drop-shadow(0 4px #f45121);
+}
+@media (max-width: 760px) {
+  #explorer.expanded .dot {
+    padding: 0;
+  }
+  #explorer.expanded .dot svg {
+    width: 14px;
+  }
+}

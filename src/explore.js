@@ -1,0 +1,464 @@
+import * as T from 'three'
+import { createTown } from './town.js'
+import { avatar, course, saveTime, rankings } from './swim.js'
+import {
+  createElement,
+  House,
+  BriefcaseBusiness,
+  Goal,
+  Signpost,
+  CodeXml,
+  Coffee,
+  Mail,
+  Waves,
+  Map,
+  ArrowLeft,
+  X,
+} from 'lucide'
+import './explore.css'
+
+const stops = [
+  ['studio', 'Home office', -6, 10, House],
+  ['work', 'Project bench', 2, 3, BriefcaseBusiness],
+  ['talentoo', 'Talentoo', 4, -8, Goal],
+  ['career', 'Career trail', -10, -9, Signpost],
+  ['tools', 'Tool shed', -17, 1, CodeXml],
+  ['about', 'About café', -19, 14, Coffee],
+  ['contact', 'Post office', 3, 17, Mail],
+  ['race', 'Mansoura swim', 10, 20, Waves],
+]
+const clamp = T.MathUtils.clamp
+export function createExplorer({ show, exit, play }) {
+  const el = document.createElement('section')
+  el.id = 'explorer'
+  el.setAttribute('aria-label', 'Kélibia summer town')
+  el.innerHTML = `<div class="gamebar"><button id="goHome">Studio</button><b>Kélibia <small>Summer in Cap Bon</small></b></div>
+ <div id="pins"></div><div id="atlas"><button id="mapToggle">Map <kbd>M</kbd></button>
+ <div class="minimap"><img alt="Kélibia from above"><span id="you"></span></div><div id="places"></div></div>
+ <div id="goal" hidden>Goal!</div>
+ <button id="near"></button><div id="walkHint">ZQSD / WASD · Move &nbsp; E · Interact &nbsp; M · Map</div>
+ <div id="stick"><span></span></div>
+ <div id="clock"><b></b><span></span><progress max="40" value="0"></progress></div>
+ <button id="quitSwim">Leave swim</button>`
+  document.body.append(el)
+  const $ = (s) => el.querySelector(s)
+  $('#goHome').prepend(createElement(ArrowLeft))
+  $('#mapToggle').prepend(createElement(Map))
+  $('#quitSwim').prepend(createElement(X))
+  const scene = new T.Scene()
+  scene.background = new T.Color(0x70d6dd)
+  const renderer = new T.WebGLRenderer({ antialias: true })
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+  const canvas = renderer.domElement
+  el.prepend(canvas)
+  const camera = new T.OrthographicCamera(-15, 15, 10, -10, 0.1, 160)
+  const sun = new T.DirectionalLight(0xfff1da, 2)
+  sun.position.set(12, 24, 10)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  Object.assign(sun.shadow.camera, {
+    left: -39,
+    right: 39,
+    top: 42,
+    bottom: -42,
+    near: 0.1,
+    far: 115,
+  })
+  sun.position.multiplyScalar(2.5)
+  sun.shadow.normalBias = 0.029
+  sun.shadow.bias = -0.00022
+  scene.add(sun, new T.HemisphereLight(0xfff9ee, 0xffdfc9, 1.85))
+  const town = createTown(scene),
+    player = avatar(scene),
+    pos = player.root.position,
+    swim = course(scene)
+  // Render the town itself once so the map cannot drift out of sync with the streets.
+  const overhead = new T.OrthographicCamera(-32, 32, 32, -32, 0.1, 110)
+  overhead.position.set(-2, 70, 0)
+  overhead.up.set(0, 0, -1)
+  overhead.lookAt(-2, 0, 0)
+  renderer.setSize(560, 560)
+  player.root.visible = false
+  renderer.render(scene, overhead)
+  $('.minimap img').src = canvas.toDataURL('image/jpeg', 0.9)
+  player.root.visible = true
+  // Keep the avatar legible even when a roof falls between it and the camera.
+  const outline = new T.Mesh(
+    new T.CapsuleGeometry(0.34, 0.89, 4, 10),
+    new T.MeshBasicMaterial({
+      color: 0xff752c,
+      depthFunc: T.GreaterDepth,
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+    }),
+  )
+  outline.position.set(0.265, 1.81, 0.93)
+  outline.renderOrder = 8
+  player.root.add(outline)
+  let goalUntil = 0
+  const focus = new T.Vector3(),
+    v = new T.Vector3()
+  let enabled = false,
+    frame,
+    last,
+    nearest,
+    drag,
+    run,
+    zoom = 1,
+    targetZoom = 1,
+    elapsed = 0,
+    arrival = 0,
+    flight,
+    lockUntil = 0
+  const keys = new Set()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const isModal = () => document.querySelector('dialog').open
+  const expanded = () => el.classList.contains('expanded')
+  function resetInput() {
+    keys.clear()
+    drag = null
+    v.set(0, 0, 0)
+    $('#stick').style.display = 'none'
+  }
+  function mapToggle(on) {
+    resetInput()
+    el.classList.toggle('expanded', on)
+    $('#mapToggle').setAttribute('aria-expanded', String(on))
+  }
+  function free(x, z) {
+    return (
+      x >= -32 &&
+      x <= 11.4 &&
+      z >= -30 &&
+      z <= 30 &&
+      !town.colliders.some(
+        (c) =>
+          Math.abs(x - c.x) < c.w * 0.5 + 0.33 &&
+          Math.abs(z - c.z) < c.d * 0.5 + 0.33,
+      )
+    )
+  }
+  function arrive(x, z) {
+    resetInput()
+    for (let radius = 1.55; radius < 8; radius += 0.32) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8,
+          px = x + radius * Math.sin(a),
+          pz = z + radius * Math.cos(a)
+        if (free(px, pz)) {
+          pos.set(px, 0, pz)
+          player.root.rotation.y = a + Math.PI
+          return
+        }
+      }
+    }
+    pos.set(-4, 0, 13)
+  }
+  function go(stop, open = false) {
+    if (run) return
+    nearest = null
+    $('#near').hidden = true
+    mapToggle(false)
+    const [id, , x, z] = stop
+    arrive(x, z)
+    play(480)
+    const now = performance.now()
+    flight = { until: now + (reduced ? 0 : 680), open, id }
+    arrival = now
+  }
+  function interact(id) {
+    if (id === 'studio') {
+      exit()
+      return
+    }
+    if (id === 'race') show('race', rankings())
+    else show(id)
+  }
+  const pins = stops.map((s, i) => {
+    const [id, label, x, z, icon] = s
+    function button(parent, cls, text, action) {
+      const b = document.createElement('button')
+      b.className = cls
+      b.dataset.stop = id
+      b.ariaLabel = label
+      b.title = label
+      b.append(createElement(icon))
+      if (text) {
+        const span = document.createElement('span')
+        span.textContent = label
+        b.append(span)
+      }
+      b.onclick = action
+      $(parent).append(b)
+      return b
+    }
+    const pin = button('#pins', 'pin', true, () => go(s, true))
+    const dot = button('.minimap', 'dot', false, () => go(s))
+    dot.style.left = ((x + 34) / 64) * 100 + '%'
+    dot.style.top = ((z + 32) / 64) * 100 + '%'
+    button('#places', 'place', true, () => go(s))
+    return { pin, point: new T.Vector3(x, i === 0 ? 4.3 : 3.15, z) }
+  })
+  $('#mapToggle').onclick = () => mapToggle(!expanded())
+  $('#goHome').onclick = exit
+  $('#near').onclick = () => nearest && go(nearest, true)
+  function endRace() {
+    run = null
+    el.classList.remove('racing')
+    arrive(10, 20)
+    targetZoom = 1
+  }
+  $('#quitSwim').onclick = endRace
+  function startRace() {
+    resetInput()
+    pos.set(20, 0, 20)
+    player.root.rotation.y = Math.PI
+    run = { start: 0, hits: 0, slow: 0, immune: 0 }
+    el.classList.add('racing')
+    play(720)
+  }
+  const valid = [
+    'z',
+    'q',
+    's',
+    'd',
+    'w',
+    'a',
+    'arrowup',
+    'arrowleft',
+    'arrowdown',
+    'arrowright',
+  ]
+  window.addEventListener('keydown', (e) => {
+    if (!enabled || isModal() || e.metaKey || e.ctrlKey || e.altKey) return
+    const key = e.key.toLowerCase()
+    if (key === 'escape') {
+      if (run) endRace()
+      else if (expanded()) mapToggle(false)
+      else exit()
+    }
+    if (!run && key === 'm' && !e.repeat) mapToggle(!expanded())
+    if (expanded()) return
+    if (!run && key === 'e' && nearest && !e.repeat) go(nearest, true)
+    if (valid.includes(key)) {
+      keys.add(key)
+      e.preventDefault()
+    }
+  })
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
+  window.addEventListener('blur', resetInput)
+  canvas.onpointerdown = (e) => {
+    if (expanded()) {
+      mapToggle(false)
+      return
+    }
+    if (drag) return
+    canvas.setPointerCapture(e.pointerId)
+    drag = { x: e.clientX, y: e.clientY, u: 0, v: 0, id: e.pointerId }
+    Object.assign($('#stick').style, {
+      display: 'grid',
+      left: drag.x + 'px',
+      top: drag.y + 'px',
+    })
+    $('#stick span').style.transform = 'none'
+  }
+  canvas.onpointermove = (e) => {
+    if (e.pointerId !== drag?.id) return
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y,
+      d = Math.max(37, Math.hypot(dx, dy))
+    drag.u = dx / d
+    drag.v = dy / d
+    $('#stick span').style.transform =
+      `translate(${drag.u * 30}px,${drag.v * 30}px)`
+  }
+  canvas.onpointerup = canvas.onpointercancel = (e) => {
+    if (!drag || drag.id !== e.pointerId) return
+    if (
+      !run &&
+      e.type === 'pointerup' &&
+      Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6
+    ) {
+      // Pick the actual buildings and props as well as their floating labels.
+      const ray = new T.Raycaster()
+      ray.setFromCamera(
+        {
+          x: (e.clientX / innerWidth) * 2 - 1,
+          y: 1 - (e.clientY / innerHeight) * 2,
+        },
+        camera,
+      )
+      const hit = ray.intersectObjects(scene.children)[0]?.point
+      if (hit) {
+        const picked = stops.find(
+          ([id, , x, z]) =>
+            Math.hypot(x - hit.x, z - hit.z) < (id === 'studio' ? 2.7 : 1.8),
+        )
+        if (picked) go(picked, true)
+      }
+    }
+    drag = null
+    $('#stick').style.display = 'none'
+  }
+  function resize() {
+    const w = innerWidth,
+      h = innerHeight,
+      k = Math.max(18 / w, 17 / h, Math.min(30 / w, 24 / h))
+    camera.left = (-w * k) / 2
+    camera.right = -camera.left
+    camera.top = (h * k) / 2
+    camera.bottom = -camera.top
+    camera.updateProjectionMatrix()
+    renderer.setSize(w, h)
+  }
+  window.addEventListener('resize', resize)
+  function move(dt, now) {
+    const has = (...s) => +s.some((k) => keys.has(k))
+    let x = has('d', 'arrowright') - has('q', 'a', 'arrowleft') + (drag?.u || 0)
+    let z = has('s', 'arrowdown') - has('z', 'w', 'arrowup') + (drag?.v || 0)
+    const length = Math.max(1, Math.hypot(x, z))
+    x /= length
+    z /= length
+    if (!run) [x, z] = [x * 0.961 + z * 0.276, z * 0.961 - x * 0.276]
+    if (run && !run.start && (z < -0.05 || Math.abs(x) > 0.05)) run.start = now
+    const speed = run ? (run.slow > now ? 0.98 : 3.65) : 5.9
+    const k = 1 - Math.exp(-dt * 12)
+    v.x += (x * speed - v.x) * k
+    v.z += (z * speed - v.z) * k
+    const nx = pos.x + v.x * dt,
+      nz = pos.z + v.z * dt
+    if (run) {
+      pos.x = clamp(nx, 13.45, 27.05)
+      pos.z = clamp(nz, -20, 20)
+    } else {
+      if (free(nx, pos.z)) pos.x = nx
+      if (free(pos.x, nz)) pos.z = nz
+    }
+    if (v.length() > 0.08) {
+      const delta = Math.atan2(v.x, v.z) - player.root.rotation.y
+      player.root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * k
+    }
+    player.animate(dt, v.length(), !!run)
+  }
+  function render(now) {
+    if (!enabled) return
+    frame = requestAnimationFrame(render)
+    const dt = Math.max(0, Math.min(0.08, (now - last) / 1000))
+    last = now
+    if (isModal()) {
+      resetInput()
+      return
+    }
+    elapsed += dt
+    if (flight && now >= flight.until) {
+      const f = flight
+      flight = null
+      if (f.open) {
+        interact(f.id)
+        return
+      }
+    }
+    if (!expanded() && !flight) move(dt, now)
+    town.update(elapsed)
+    outline.visible = !run
+    if (town.dribble(dt, pos, elapsed)) {
+      goalUntil = now + 1200
+      play(840)
+    }
+    $('#goal').hidden = now > goalUntil
+    const hit = swim(elapsed, pos, !!run)
+    if (run) {
+      if (hit && run.immune < now) {
+        run.immune = now + 2050
+        run.slow = now + 1250
+        run.hits++
+        v.multiplyScalar(0.15)
+        play(95)
+      }
+      const time = run.start ? (now - run.start) / 1000 : 0
+      $('#clock b').textContent = time.toFixed(2) + ' s'
+      $('#clock span').textContent = !run.start
+        ? 'Swim forward to start'
+        : run.slow > now
+          ? 'Collision · slowed!'
+          : '↑ Petit Paris'
+      $('#clock progress').value = 20 - pos.z
+      if (pos.z <= -20) {
+        const result = { time, hits: run.hits }
+        saveTime(time)
+        endRace()
+        play(820)
+        show('race', rankings(result))
+        return
+      }
+    }
+    const damp = reduced ? 1 : 1 - Math.exp(-dt * 7)
+    const inFlight = clamp((now - arrival) / 680, 0, 1)
+    zoom +=
+      ((run ? 0.96 : targetZoom) * (flight?.open ? 1.32 : 1) - zoom) * damp
+    camera.zoom = zoom * (reduced ? 1 : 1 - 0.22 * Math.sin(Math.PI * inFlight))
+    camera.updateProjectionMatrix()
+    focus.lerp(new T.Vector3(pos.x, 0, pos.z - (run ? 4 : 1.35)), damp)
+    camera.position.set(run ? 0 : 12, 39, 42).add(focus)
+    camera.lookAt(focus)
+    camera.updateMatrixWorld()
+    if (!run) {
+      let best = 4
+      nearest = null
+      pins.forEach(({ point, pin }, i) => {
+        const p = point.clone().project(camera)
+        const dist = Math.hypot(pos.x - point.x, pos.z - point.z)
+        if (dist < best) {
+          nearest = stops[i]
+          best = dist
+        }
+        pin.style.left = (1 + p.x) * 50 + '%'
+        pin.style.top = (1 - p.y) * 50 + '%'
+        pin.hidden = Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.87
+        pin.classList.toggle('close', dist < 6)
+      })
+      $('#you').style.left = ((pos.x + 34) / 64) * 100 + '%'
+      $('#you').style.top = ((pos.z + 32) / 64) * 100 + '%'
+      $('#near').hidden = !nearest || !!flight
+      if (nearest) $('#near').textContent = 'E  ·  ' + nearest[1] + '  ↗'
+    }
+    renderer.render(scene, camera)
+  }
+  return {
+    startRace,
+    enter() {
+      enabled = true
+      last = arrival = performance.now()
+      lockUntil = last + 1100
+      resize()
+      el.classList.add('visible')
+      mapToggle(false)
+      flight = null
+      pos.set(-1.6, 0, 10.7)
+      if (!free(-1.6, 10.7)) arrive(-1.6, 10.7)
+      focus.copy(pos)
+      zoom = reduced ? 1 : 0.46
+      targetZoom = 1
+      render(last)
+    },
+    wheel(delta) {
+      if (performance.now() < lockUntil || run || expanded()) return
+      if (delta < 0 && targetZoom <= 0.72) {
+        exit()
+        return
+      }
+      targetZoom = clamp(targetZoom - delta * 0.001, 0.7, 1.5)
+    },
+    leave() {
+      enabled = false
+      cancelAnimationFrame(frame)
+      resetInput()
+      mapToggle(false)
+      if (run) endRace()
+      el.classList.remove('visible')
+    },
+  }
+}
