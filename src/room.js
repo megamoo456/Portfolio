@@ -1,0 +1,264 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { World, Body, Sphere, Box, Vec3 } from 'cannon-es'
+
+function basketball(ball) {
+  const world = new World({ gravity: new Vec3(0, -12, 0), allowSleep: true })
+  world.defaultContactMaterial.restitution = 0.65
+  world.defaultContactMaterial.friction = 0.4
+  const body = new Body({
+    mass: 0.62,
+    shape: new Sphere(0.38),
+    linearDamping: 0.52,
+    angularDamping: 0.62,
+  })
+  body.position.copy(ball.position)
+  world.addBody(body)
+  function wall(x, y, z, w, h, d) {
+    world.addBody(
+      new Body({
+        shape: new Box(new Vec3(w, h, d)),
+        position: new Vec3(x, y, z),
+      }),
+    )
+  }
+  wall(0, -0.43, 0, 4, 0.5, 4)
+  for (const sign of [-1, 1]) {
+    wall(3.3 * sign, 2, 0, 0.1, 2, 3)
+    wall(0, 2, 2.9 * sign, 4, 2, 0.1)
+  }
+  wall(0, 0.76, -1.7, 1.95, 0.69, 0.76)
+  wall(-2.49, 0.6, 0.14, 0.52, 0.56, 1.58)
+  wall(0.02, 0.88, 0, 0.53, 0.78, 0.51)
+  wall(2.48, 0.53, -1.54, 0.39, 0.48, 0.39)
+  wall(-2.36, 0.5, 2.2, 0.27, 0.44, 0.28)
+  wall(0.38, 0.1, 0.709, 1.88, 0.037, 1.325)
+  return {
+    kick() {
+      body.wakeUp()
+      body.velocity.set(
+        body.position.x > 1 ? -2.3 : 2.5,
+        5.6,
+        body.position.z > 1.7 ? -1.2 : 1.3,
+      )
+      body.angularVelocity.set(2, 3, -5)
+    },
+    update(dt) {
+      world.step(1 / 60, dt, 5)
+      ball.position.copy(body.position)
+      ball.quaternion.copy(body.quaternion)
+      return body.sleepState !== Body.SLEEPING
+    },
+  }
+}
+export async function mount(el, pick) {
+  const { scene } = await new GLTFLoader().loadAsync('/office.glb')
+  const objects = Object.fromEntries(scene.children.map((o) => [o.name, o]))
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+  const camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 50)
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  scene.traverse((o) => {
+    if (!o.isMesh) return
+    o.castShadow = o.receiveShadow = true
+    o.material.side = T.FrontSide
+  })
+  const sun = new T.DirectionalLight(0xffedcf, 2.16)
+  sun.position.set(4, 8, 3)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, {
+    left: -5,
+    right: 5,
+    top: 5,
+    bottom: -5,
+    near: 0.1,
+    far: 20,
+  })
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.normalBias = 0.015
+  sun.shadow.bias = -0.00016
+  sun.shadow.radius = 4
+  const sky = new T.HemisphereLight(0xfff9ee, 0xffc29e, 1.78)
+  const lamp = new T.PointLight(0xffab44, 0, 5)
+  lamp.position.set(-1.28, 2.09, -1.65)
+  const monitor = new T.PointLight(0x7cbfff, 0, 3)
+  monitor.position.set(-0.13, 2, -1.5)
+  scene.add(sun, sky, lamp, monitor)
+  const physics = basketball(objects.ball)
+  // Feathered contact shadows keep the little props grounded in both light modes.
+  const shade = document.createElement('canvas')
+  shade.width = shade.height = 128
+  const ctx = shade.getContext('2d')
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  gradient.addColorStop(0, '#301404a8')
+  gradient.addColorStop(0.46, '#32120a56')
+  gradient.addColorStop(1, '#33120000')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, 128, 128)
+  const map = new T.CanvasTexture(shade)
+  function shadow(x, y, z, w, h) {
+    const plane = new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+    )
+    plane.rotation.x = -Math.PI / 2
+    plane.position.set(x, y, z)
+    plane.raycast = () => {}
+    scene.add(plane)
+    return plane
+  }
+  shadow(2.48, 0.073, -1.54, 1.46, 1.46)
+  shadow(-2.35, 0.073, 2.2, 1.05, 1.05)
+  shadow(0, 0.141, 0, 1.66, 1.46)
+  shadow(-1.53, 1.445, -1.74, 0.64, 0.64)
+  shadow(-0.18, 1.445, -2, 1.56, 0.92)
+  shadow(1.26, 1.445, -1.83, 1.36, 1.1)
+  const ballShade = shadow(0, 0, 0, 0.94, 0.94)
+  const labels = [...el.querySelectorAll('.spot')]
+  const points = [
+    [-0.17, 2.26, -1.88],
+    [1.98, 2.93, -2.32],
+    [1.47, 1.54, -1.2],
+  ].map((p) => new T.Vector3(...p))
+  const home = Math.atan2(8, 11)
+  let angle = home,
+    target = home,
+    start,
+    rot,
+    frame,
+    last = 0,
+    width,
+    height,
+    spin = 0,
+    bump
+  const ray = new T.Raycaster()
+  function hit(e) {
+    const r = el.getBoundingClientRect()
+    ray.setFromCamera(
+      {
+        x: (2 * (e.clientX - r.left)) / width - 1,
+        y: 1 - (2 * (e.clientY - r.top)) / height,
+      },
+      camera,
+    )
+    let obj = ray.intersectObjects(scene.children)[0]?.object
+    while (obj && obj.parent !== scene) obj = obj.parent
+    return obj?.name
+  }
+  function draw(t) {
+    frame = 0
+    const dt = Math.min(0.05, (t - last) / 1000)
+    last = t
+    const moving = physics.update(dt)
+    const { x, y, z } = objects.ball.position
+    ballShade.position.set(
+      x,
+      x >= -1.5 && x <= 2.26 && z >= -0.61 && z <= 2.03 ? 0.14 : 0.073,
+      z,
+    )
+    ballShade.material.opacity = Math.min(1, 0.24 / (y * y))
+    angle += (target - angle) * (reduced ? 1 : 1 - Math.exp(-12 * dt))
+    camera.position.set(Math.sin(angle) * 13.6, 9.6, Math.cos(angle) * 13.6)
+    camera.lookAt(0, 1.91, 0)
+    camera.updateMatrixWorld()
+    points.forEach((point, i) => {
+      const p = point.clone().project(camera)
+      labels[i].style.left = (p.x + 1) * 50 + '%'
+      labels[i].style.top = (1 - p.y) * 50 + '%'
+    })
+    if (spin > 0) {
+      const step = Math.min(spin, dt * (spin * 3 + 0.6))
+      objects.chair.rotation.y += step
+      spin -= step
+    }
+    if (bump) {
+      const progress = Math.min(1, (t - bump.t) / 540)
+      bump.obj.position.y = bump.y + 0.16 * Math.sin(progress * Math.PI)
+      if (progress === 1) bump = null
+    }
+    renderer.render(scene, camera)
+    if (moving || spin || bump || Math.abs(angle - target) > 0.0001)
+      invalidate()
+  }
+  function invalidate() {
+    frame ||= requestAnimationFrame(draw)
+  }
+  function resize() {
+    width = el.clientWidth
+    height = el.clientHeight
+    const k = Math.max(9.23 / width, 8.96 / height)
+    camera.left = (-width * k) / 2
+    camera.right = -camera.left
+    camera.top = (height * k) / 2
+    camera.bottom = -camera.top
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8))
+    renderer.setSize(width, height)
+    invalidate()
+  }
+  new ResizeObserver(resize).observe(el)
+  el.onpointerdown = (e) => {
+    if (e.target.closest('button')) return
+    start = { x: e.clientX, y: e.clientY }
+    rot = target
+    el.setPointerCapture(e.pointerId)
+  }
+  el.onpointermove = (e) => {
+    if (!start) {
+      const name = hit(e)
+      el.style.cursor = name && name !== 'shell' ? 'pointer' : 'grab'
+      return
+    }
+    target = T.MathUtils.clamp(
+      rot - ((e.clientX - start.x) * 2) / width,
+      0.15,
+      1.35,
+    )
+    invalidate()
+  }
+  el.onpointercancel = () => (start = null)
+  el.onpointerup = (e) => {
+    if (!start) return
+    const dx = e.clientX - start.x,
+      dy = e.clientY - start.y
+    start = null
+    if (dy < -60 && Math.abs(dx) < 30) {
+      pick('work')
+      return
+    }
+    if (Math.hypot(dx, dy) > 6) return
+    const name = hit(e)
+    if (!name || name === 'shell') return
+    pick(name)
+    if (name === 'ball') physics.kick()
+    if (!reduced) {
+      if (name === 'chair') spin += Math.PI * 2
+      if (['palm', 'cactus', 'rug', 'radio'].includes(name)) {
+        if (bump) bump.obj.position.y = bump.y
+        const obj = objects[name]
+        bump = { obj, y: obj.position.y, t: performance.now() }
+      }
+    }
+    invalidate()
+  }
+  resize()
+  draw(performance.now())
+  el.prepend(renderer.domElement)
+  el.querySelector('img').hidden = true
+  return {
+    reset() {
+      target = home
+      invalidate()
+    },
+    light(night) {
+      sky.color.set(night ? 0x859fff : 0xfff9ee)
+      sky.intensity = night ? 0.74 : 1.78
+      sun.color.set(night ? 0x9bb8ff : 0xffedcf)
+      sun.intensity = night ? 0.77 : 2.16
+      lamp.intensity = night ? 3.4 : 0
+      monitor.intensity = night ? 1.3 : 0
+      invalidate()
+    },
+  }
+}
