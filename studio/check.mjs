@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
@@ -5,28 +7,58 @@ const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--enable-unsafe-swiftshader'],
 })
+const pdf = '/Amin-Ben-Cheikh-CV.pdf'
+const server = createServer(async (req, res) => {
+  if (req.url !== pdf) {
+    res.writeHead(404).end()
+    return
+  }
+  res.writeHead(200, { 'Content-Type': 'application/pdf' })
+  res.end(await readFile('dist' + pdf))
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const origin = 'http://127.0.0.1:' + server.address().port
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.route('http://portfolio.test/**', (route) => {
+  await page.route(origin + '/**', (route) => {
     const path = new URL(route.request().url()).pathname
+    if (path === pdf) return route.continue()
     return route.fulfill({
       path: 'dist' + (path === '/' ? '/index.html' : path),
     })
   })
-  await page.goto('http://portfolio.test/')
+  await page.goto(origin + '/')
   await page.waitForSelector('canvas')
   await page.locator('.spot[data-page="work"]').click()
   await page.waitForSelector('dialog[open]')
   assert.equal(await page.locator('[data-project]').count(), 19)
   for (const entry of await page.locator('[data-project]').all()) {
     await entry.click()
+    for (const step of await page.locator('.steps button').all()) {
+      await step.click()
+      const image = page.locator('.file-preview img')
+      if (await image.count()) await image.evaluate((img) => img.decode())
+    }
     for (const image of await page.locator('.file-preview img').all()) {
       await image.scrollIntoViewIfNeeded()
       await image.evaluate((img) => img.decode())
     }
   }
+  await page.fill('#filterProjects', 'Mythos')
+  assert.equal(await page.locator('[data-project]:visible').count(), 1)
+  assert.equal(
+    await page.locator('.visit').getAttribute('href'),
+    'https://mythos-arena.onrender.com/',
+  )
+  await page.click('[data-step="1"]')
+  await page.click('.enlarge')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.zoom-image', { state: 'detached' })
+  await page.fill('#filterProjects', 'xyz123')
+  await page.click('#clearFilter')
+  assert.equal(await page.locator('[data-project]:visible').count(), 19)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(1100)
   const region = { clip: { x: 1030, y: 611, width: 90, height: 96 } }
@@ -55,7 +87,17 @@ try {
   await page.keyboard.press('Escape')
   await page.locator('.talk').click()
   await page.waitForSelector('article a')
-  assert.equal(await page.locator('article a').count(), 3)
+  assert.equal(await page.locator('article a').count(), 4)
+  const [cv] = await Promise.all([
+    page.waitForEvent('download'),
+    page.click('.cv-download'),
+  ])
+  assert.equal(cv.suggestedFilename(), 'Amin-Ben-Cheikh-CV.pdf')
+  assert.equal(await cv.failure(), null)
+  assert.deepEqual(
+    await readFile(await cv.path()),
+    await readFile('public/Amin-Ben-Cheikh-CV.pdf'),
+  )
   await page.keyboard.press('Escape')
   await page.mouse.wheel(0, 190)
   await page.waitForSelector('#explorer.visible')
@@ -108,5 +150,6 @@ try {
     'Archive, media, office physics, mobile panels, teleport, swim, tour and fallback passed.',
   )
 } finally {
+  server.close()
   await browser.close()
 }

@@ -57,20 +57,27 @@ export function createLife(scene, colliders, panes, lamps) {
   const batches = []
   function batch(geometry, capacity, material = lit) {
     const mesh = new T.InstancedMesh(geometry, material, capacity)
+    const colors = new Array(capacity)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.frustumCulled = false
     mesh.castShadow = mesh.receiveShadow = material === lit
     scene.add(mesh)
-    batches.push(mesh)
+    const entry = { mesh, colorsChanged: false }
+    batches.push(entry)
     return (x, y, z, w, h, d, c, rx = 0, ry = 0, rz = 0) => {
-      if (!palette.has(c)) palette.set(c, new T.Color(c))
       local.compose(
         pos.set(x, y, z),
         q.setFromEuler(angles.set(rx, ry, rz, 'YXZ')),
         scale.set(w, h, d),
       )
-      mesh.setMatrixAt(mesh.count, world.multiplyMatrices(root, local))
-      mesh.setColorAt(mesh.count++, palette.get(c))
+      const index = mesh.count++
+      mesh.setMatrixAt(index, world.multiplyMatrices(root, local))
+      if (colors[index] !== c) {
+        if (!palette.has(c)) palette.set(c, new T.Color(c))
+        mesh.setColorAt(index, palette.get(c))
+        colors[index] = c
+        entry.colorsChanged = true
+      }
     }
   }
   function anchor(x, y, z, heading = 0, pitch = 0, roll = 0) {
@@ -82,6 +89,94 @@ export function createLife(scene, colliders, panes, lamps) {
   const bulb = batch(cube, 144, bright)
   const gem = batch(new T.IcosahedronGeometry(), 320)
   const tube = batch(new T.CylinderGeometry(1, 1, 1, 10), 160)
+  const twoSided = new T.MeshLambertMaterial({ side: T.DoubleSide })
+  const sailGeo = new T.BufferGeometry().setAttribute(
+    'position',
+    new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3),
+  )
+  sailGeo.computeVertexNormals()
+  const sail = batch(sailGeo, 24, twoSided)
+  const wake = batch(new T.PlaneGeometry().rotateX(-PI / 2), 36, bright)
+  const sides = []
+  const rim = [
+    [0, 0.44, 1.7],
+    [-0.67, 0.38, 0.58],
+    [-0.63, 0.33, -1.34],
+    [0.63, 0.33, -1.34],
+    [0.67, 0.38, 0.58],
+  ]
+  const keel = ([x, , z]) => [x * 0.65, -0.25, z * 0.78]
+  for (let i = 0; i < rim.length; i++) {
+    const a = rim[i]
+    const b = rim[(i + 1) % rim.length]
+    sides.push(...a, ...b, ...keel(a), ...b, ...keel(b), ...keel(a))
+    sides.push(...b, ...a, 0, 0.33, 0)
+  }
+  const hullGeo = new T.BufferGeometry().setAttribute(
+    'position',
+    new T.Float32BufferAttribute(sides, 3),
+  )
+  hullGeo.name = 'Harbor hulls'
+  hullGeo.computeVertexNormals()
+  const hull = batch(hullGeo, 5, twoSided)
+  // The headlands and outer bay leave the full slalom free for competitors.
+  const boats = [
+    { x: 17.6, z: 26.6, rx: 3.3, rz: 2.25, turn: 0.14, phase: 1.6, paint: red },
+    { x: 18.8, z: -27, rx: 4.1, rz: 2.44, turn: -0.13, phase: 0.9, paint: blue },
+    { x: 32.6, z: 5.8, rx: 2.4, rz: 8.5, turn: 0.1, phase: -2.2, paint: gold },
+    { x: 36.1, z: -13.4, rx: 2.8, rz: 4.1, turn: -0.12, phase: 1.2, paint: red },
+    { x: -39.9, z: 2.2, rx: 2.1, rz: 7.2, turn: 0.1, phase: 2.1, paint: turquoise },
+  ]
+  function harbor(t) {
+    for (const [i, boat] of boats.entries()) {
+      const a = t * boat.turn + boat.phase
+      const x = boat.x + boat.rx * cos(a)
+      const z = boat.z + boat.rz * sin(a)
+      const heading = Math.atan2(
+        -boat.rx * sin(a) * boat.turn,
+        boat.rz * cos(a) * boat.turn,
+      )
+      anchor(x, -0.097, z, heading)
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const f = (t * 0.9 + j / 3) % 1
+          wake(
+            side * (0.36 + f * 0.68), 0, -1.27 - f * 1.88,
+            0.09 * (1 - f), 1, (0.46 + f * 0.38) * sin(f * PI),
+            j % 2 ? 0x74e8e3 : 0xa6efef, 0, -side * 0.36,
+          )
+        }
+      }
+      anchor(
+        x,
+        0.045 + 0.065 * sin(t * 2.1 + i),
+        z,
+        heading,
+        0.034 * sin(t * 1.75 + i),
+        0.07 * cos(t * 1.3 + i),
+      )
+      hull(0, 0, 0, 1, 1, 1, boat.paint)
+      box(0, 0.353, -0.32, 1.14, 0.055, 1.76, sand)
+      for (const side of [-1, 1])
+        box(side * 0.658, 0.367, -0.38, 0.077, 0.068, 1.89, white, 0, -side * 0.021)
+      if (i === 0 || i === 3) {
+        box(0, 0.66, 0.56, 0.81, 0.55, 0.77, white)
+        box(0, 0.77, 0.57, 0.822, 0.21, 0.8, navy)
+        box(0, 0.966, 0.56, 0.87, 0.13, 0.82, boat.paint)
+        tube(0.3, 1.17, 0.36, 0.048, 0.45, 0.048, navy)
+        for (const side of [-1, 1]) {
+          box(side * 0.27, 0.51, -0.68, 0.38, 0.26, 0.43, side > 0 ? gold : blue)
+          tube(side * 0.66, 0.31, -0.49, 0.11, 0.24, 0.11, black)
+        }
+      } else {
+        const breeze = 0.18 * sin(t * 1.4 + i) + 0.16
+        tube(0, 1.99, 0.12, 0.043, 3.29, 0.043, sand)
+        sail(0, 0.81, 0.12, 1.48, 2.72, 1, white, 0, PI / 2 + breeze)
+        sail(0, 0.76, 0.19, 1.17, 2.09, 1, boat.paint, 0, -PI / 2 + breeze)
+        sail(0, 3.26, 0.12, 0.54, 0.32, 1, boat.paint, 0, PI / 2 + 2 * breeze)
+      }
+    }
+  }
   let night = false
   const starts = new Map()
   const action = (id, t) => starts.set(id, t)
@@ -125,7 +220,7 @@ export function createLife(scene, colliders, panes, lamps) {
     light(x, z, 2.75, 2.12, 0.084)
   pool.visible = false
   const lens = batch(new T.CylinderGeometry(1, 1, 1, 8), 32, bright)
-  function lighting(t) {
+  function lighting() {
     for (const [x, z] of lamps) lens(x, 2.49, z, 0.237, 0.433, 0.237, 0xffdf8a)
     for (const [x, y, z, w, h, d] of panes)
       bulb(x, y, z, w, h, d, x % 3 > 0.75 ? 0xffce79 : 0xffad52)
@@ -413,26 +508,29 @@ export function createLife(scene, colliders, panes, lamps) {
     circuit(-23.44, -17.62, -1.87, -8.14, 0.93),
     circuit(6.85, -17.4, 7.66, 21.6, 0.38),
     circuit(-14.02, 3.44, -11.91, 20.86, 0.72),
+    circuit(11.1, 5.85, 11.71, 17.36, 0.28),
   ]
   const people = []
   const tops = [
     0x06766c, 0xd44756, 0x2977d9, 0xffb73e, 0xd8eceb, 0xf76895, 0x84429f,
   ]
-  for (const [i, count] of [5, 3, 4, 2].entries()) {
+  for (const [i, count] of [5, 3, 4, 2, 2].entries()) {
     const path = walks[i]
     for (let j = 0; j < count; j++) {
       const id = people.length,
-        distance = (path.length * (j + [0.21, 0.33, 0.79, 0.41][i])) / count
+        distance = (path.length * (j + [0.21, 0.33, 0.79, 0.41, 0.48][i])) / count
       people.push(
         path.position(distance, {
           id,
           path,
           distance,
-          speed: 0.83 + 0.09 * i,
+          speed: i === 4 ? 0.71 + j * 0.08 : 0.83 + 0.09 * i,
           phase: id * 0.79,
           direction: i % 2 ? -1 : 1,
           skin: [0xb86b42, 0xf4bc8e, 0x8b4b37, 0xd68959][id % 4],
           top: tops[id % tops.length],
+          beach: i === 4,
+          greeting: 0,
         }),
       )
     }
@@ -440,23 +538,29 @@ export function createLife(scene, colliders, panes, lamps) {
   function pedestrians(t, dt, player) {
     for (const p of people) {
       const { id, path, skin, top, direction } = p
-      const near = player && hypot(p.x - player.x, p.z - player.z) < 1.68
-      const step = near ? 0 : dt * p.speed
+      const playerDist = player ? hypot(p.x - player.x, p.z - player.z) : Infinity
+      const near = playerDist < (p.greeting > 0.5 ? 1.98 : 1.56)
+      const response = 1 - Math.exp(-dt * 8)
+      p.greeting += (Number(near) - p.greeting) * response
+      const step = dt * p.speed * (1 - p.greeting)
       p.distance += direction * step
       p.phase += step * 6.5
       path.position(p.distance, p)
       const heading = near
         ? Math.atan2(player.x - p.x, player.z - p.z)
         : p.heading + (direction < 0 ? PI : 0)
-      const swing = near ? 0 : sin(p.phase),
+      p.facing ??= heading
+      const turn = heading - p.facing
+      p.facing += Math.atan2(sin(turn), cos(turn)) * response
+      const swing = sin(p.phase) * (1 - p.greeting),
         bob = 0.04 * abs(swing)
-      anchor(p.x, 0.035 + bob, p.z, heading)
+      anchor(p.x, 0.035 + bob, p.z, p.facing)
       const size = id % 4 === 0 ? 0.82 : 0.94
       root.scale(scale.setScalar(size))
       gem(0, 0.818, 0, 0.327, 0.385, 0.222, top)
       gem(0, 1.308, 0, 0.286, 0.311, 0.283, skin)
       gem(0, 1.45, -0.046, 0.31, 0.203, 0.296, navy)
-      if (id % 3 === 0) {
+      if (id % 3 === 0 || p.beach) {
         tube(0, 1.549, 0, 0.384, 0.051, 0.38, sand)
         tube(0, 1.632, 0, 0.253, 0.122, 0.244, sand)
         tube(0, 1.591, 0, 0.256, 0.048, 0.253, red)
@@ -466,24 +570,27 @@ export function createLife(scene, colliders, panes, lamps) {
       }
       for (const k of [-1, 1]) {
         const u = k * swing,
-          v = near && k === 1
+          wave = k === 1 ? p.greeting : 0
         box(0.104 * k, 1.326, 0.252, 0.042, 0.069, 0.039, black)
         gem(0.127 * k, 0.352, 0.095 * u, 0.107, 0.245, 0.12, navy, -0.42 * u)
         gem(0.127 * k, 0.115, 0.202 * u + 0.04, 0.126, 0.11, 0.173, white)
         gem(0.305 * k, 0.904, 0, 0.104, 0.181, 0.121, top)
-        if (v) {
-          gem(0.486, 0.99, 0.081, 0.085, 0.247, 0.091, skin, 0, 0, -0.82)
+        if (wave > 0.002) {
           gem(
-            0.63 + 0.054 * sin(t * 9),
-            1.216,
-            0.088,
-            0.094,
-            0.168,
-            0.091,
+            0.329 + 0.157 * wave, 0.698 + 0.292 * wave, 0.081 * wave - 0.127 * u,
+            0.085, 0.219 + 0.028 * wave, 0.091, skin, 0.58 * u, 0, -0.82 * wave,
+          )
+          gem(
+            0.33 + (0.3 + 0.054 * sin(t * 9)) * wave,
+            0.54 + 0.676 * wave,
+            0.088 * wave - 0.17 * u,
+            0.094 * wave,
+            0.168 * wave,
+            0.091 * wave,
             skin,
             0,
             0,
-            -0.36 * sin(t * 9),
+            -0.36 * sin(t * 9) * wave,
           )
         } else {
           gem(0.329 * k, 0.698, -0.127 * u, 0.083, 0.219, 0.092, skin, 0.58 * u)
@@ -663,17 +770,27 @@ export function createLife(scene, colliders, panes, lamps) {
   }
   function update(t, player, dt = 0) {
     dt = T.MathUtils.clamp(dt, 0, 0.08)
-    for (const mesh of batches) mesh.count = 0
+    for (const { mesh } of batches) mesh.count = 0
     anchor(0, 0, 0)
-    if (night) lighting(t)
+    if (night) lighting()
     stations(t)
     traffic(dt, player)
     pedestrians(t, dt, player)
     flock(t, player)
     beach(t, player, dt)
-    for (const mesh of batches) {
+    harbor(t)
+    for (const entry of batches) {
+      const { mesh } = entry
+      if (!mesh.count) continue
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16)
       mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      if (entry.colorsChanged) {
+        mesh.instanceColor.clearUpdateRanges()
+        mesh.instanceColor.addUpdateRange(0, mesh.count * 3)
+        mesh.instanceColor.needsUpdate = true
+        entry.colorsChanged = false
+      }
     }
   }
   return { setNight, action, update }

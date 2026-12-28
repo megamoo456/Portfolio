@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import * as T from 'three'
 import { host } from './host.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -70,6 +71,12 @@ function rigidProps(objects) {
       )
       body.angularVelocity.set(2, 3, -5)
     },
+    tap(dx, dz) {
+      body.wakeUp()
+      const scale = 2.45 / Math.max(0.1, Math.hypot(dx, dz))
+      body.velocity.set(dx * scale, 4.4, dz * scale)
+      body.angularVelocity.set(dz * 6, 1, -dx * 6)
+    },
     update(dt) {
       seat.position.z = objects.chair.position.z - home
       seat.aabbNeedsUpdate = true
@@ -88,7 +95,9 @@ function rigidProps(objects) {
   }
 }
 export async function mount(el, pick) {
-  const { scene } = await new GLTFLoader().loadAsync('/office.glb')
+  const { scene } = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .loadAsync('/office.glb')
   const objects = Object.fromEntries(scene.children.map((o) => [o.name, o]))
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
   const camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 50)
@@ -111,7 +120,8 @@ export async function mount(el, pick) {
     near: 0.1,
     far: 20,
   })
-  sun.shadow.mapSize.set(2048, 2048)
+  const mobile = matchMedia('(pointer: coarse), (max-width: 700px)').matches
+  sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
   sun.shadow.normalBias = 0.015
   sun.shadow.bias = -0.00016
   sun.shadow.radius = 4
@@ -304,7 +314,7 @@ export async function mount(el, pick) {
     camera.top = (height * k) / 2
     camera.bottom = -camera.top
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.35 : 1.8))
     renderer.setSize(width, height)
     invalidate()
   }

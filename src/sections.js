@@ -1,3 +1,4 @@
+import { tours, destinations } from './tours.js'
 import './sections.css'
 import { projects } from './projects.js'
 
@@ -17,24 +18,43 @@ const demos = {
 export const workMedia = (file) =>
   window.portfolioMedia?.['/work/' + file] || '/work/' + file
 
-function preview(file, name) {
-  const label = demos[file] || name + ' preview'
-  return `<figure><img loading="lazy" src="${workMedia(file)}" alt="${label}">${demos[file] ? `<figcaption>${label}</figcaption>` : ''}</figure>`
+function visit(file) {
+  const dest = destinations[file]
+  return dest
+    ? `<a class="visit" href="${dest[1]}" target="_blank" rel="noopener noreferrer">${dest[0]} ↗</a>`
+    : ''
+}
+
+function media(index, step = 0) {
+  const [name, , , file, , extra] = projects[index]
+  if (!file) return ''
+  const slides =
+    tours[file] ||
+    [file, extra]
+      .filter(Boolean)
+      .map((src, i) => [i ? 'Demo' : 'Overview', demos[src] || name, src])
+  const [, caption, src] = slides[step]
+  return `<figure>
+      ${
+        src.endsWith('.mp4')
+          ? `<video controls playsinline preload="none" poster="${workMedia(file)}" src="${workMedia(src)}" aria-label="${name} walkthrough"></video>`
+          : `<button class="enlarge" aria-label="Enlarge image"><img src="${workMedia(src)}" alt="${caption}"><span aria-hidden="true">⤢</span></button>`
+      }
+      ${slides.length > 1 ? `<div class="steps" role="group" aria-label="Walkthrough">${slides.map(([label], i) => `<button data-step="${i}" aria-pressed="${i === step}">${i + 1} · ${label}</button>`).join('')}</div>` : ''}
+      <figcaption aria-live="polite">${caption}</figcaption>
+    </figure>`
 }
 
 function filePreview(index) {
-  const [name, copy, stack, file, status, extra, note] = projects[index]
-  const reel = {
-    'talentoo.jpg': 'talentoo-tour.mp4',
-    'mythos.jpg': 'mythos-tour.mp4',
-  }[file]
-  return `<div class="file-label">PROJECT ${pad(index + 1)} ${status ? `<b>${status}</b>` : ''}</div>
+  const [name, copy, stack, file, status, , note] = projects[index]
+  return `<div class="file-label">PROJECT ${pad(index + 1)} ${status ? `<b>${status}</b>` : ''}${visit(file)}</div>
     <h3>${name}</h3>
-    ${reel ? `<video controls playsinline preload="metadata" poster="${workMedia(file)}" src="${workMedia(reel)}" aria-label="${name} walkthrough"></video>` : ''}
-    <p>${copy}</p>
+    <div class="gallery">${media(index)}</div>
+    ${copy
+      .split('\n\n')
+      .map((text) => `<p>${text}</p>`)
+      .join('')}
     ${tags(stack)}
-    ${file ? preview(file, name) : ''}
-    ${extra ? preview(extra, name) : ''}
     ${note ? `<small>${note}</small>` : ''}`
 }
 
@@ -44,6 +64,7 @@ const files = `
     <button id="prevFile" aria-label="Previous project">←</button>
     <button id="nextFile" aria-label="Next project">→</button>
     <div class="file-path">Amin <span>›</span> Projects <span>›</span> <b>${projects[0][0]}</b></div>
+    <input id="filterProjects" type="search" aria-label="Search projects or technologies" placeholder="Search projects or tech">
     <select id="projectPicker" aria-label="Choose a project">
       ${projects.map(([title], i) => `<option value="${i}">${pad(i + 1)}  ${title}</option>`).join('')}
     </select>
@@ -60,9 +81,69 @@ function browseFiles(article) {
   const buttons = [...article.querySelectorAll('[data-project]')]
   const picker = article.querySelector('#projectPicker')
   const pane = article.querySelector('.file-preview')
+  const filter = article.querySelector('#filterProjects')
+  const count = article.querySelector('.file-footer')
+  filter.oninput = () => {
+    const q = filter.value.toLowerCase().trim()
+    let n = 0
+    buttons.forEach((button, i) => {
+      button.hidden = !projects[i]
+        .slice(0, 3)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+      if (!button.hidden) n++
+    })
+    count.firstChild.textContent = n
+      ? n + (n === 1 ? ' folder ' : ' folders ')
+      : 'No matches '
+    if (!n) {
+      pane.querySelector('video')?.pause()
+      pane.innerHTML =
+        '<h3>No matching projects</h3><p>Try a project name or technology, such as React.</p><button class="visit" id="clearFilter">Show all projects</button>'
+      pane.querySelector('#clearFilter').onclick = () => {
+        filter.value = ''
+        filter.oninput()
+        filter.focus()
+      }
+    } else if (
+      pane.querySelector('#clearFilter') &&
+      !buttons[picker.selectedIndex].hidden
+    )
+      choose(picker.selectedIndex)
+    if (n && buttons[picker.selectedIndex].hidden)
+      choose(buttons.findIndex((b) => !b.hidden))
+  }
+  pane.onclick = (e) => {
+    const step = e.target.closest('[data-step]')
+    if (step) {
+      pane.querySelector('video')?.pause()
+      pane.querySelector('.gallery').innerHTML = media(
+        picker.selectedIndex,
+        Number(step.dataset.step),
+      )
+      pane.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
+    }
+    if (e.target.closest('.enlarge')) {
+      const zoom = document.createElement('dialog')
+      zoom.className = 'zoom-image'
+      zoom.setAttribute('aria-label', 'Full size preview')
+      zoom.innerHTML = '<button aria-label="Close image">×</button>'
+      zoom.append(pane.querySelector('img').cloneNode())
+      zoom.onclick = () => zoom.close()
+      zoom.onclose = () => zoom.remove()
+      document.body.append(zoom)
+      zoom.showModal()
+    }
+  }
   function choose(index) {
+    pane.querySelector('video')?.pause()
     index = (index + projects.length) % projects.length
     const selected = buttons[index]
+    if (selected.hidden) {
+      filter.value = ''
+      filter.oninput()
+    }
     article
       .querySelector('[data-project][aria-pressed=true]')
       .setAttribute('aria-pressed', 'false')
@@ -81,10 +162,15 @@ function browseFiles(article) {
   }
   buttons.forEach((button, index) => (button.onclick = () => choose(index)))
   picker.onchange = () => choose(picker.selectedIndex)
-  article.querySelector('#prevFile').onclick = () =>
-    choose(picker.selectedIndex - 1)
-  article.querySelector('#nextFile').onclick = () =>
-    choose(picker.selectedIndex + 1)
+  function advance(direction) {
+    for (let i = 1; i <= buttons.length; i++) {
+      const index =
+        (picker.selectedIndex + direction * i + buttons.length) % buttons.length
+      if (!buttons[index].hidden) return choose(index)
+    }
+  }
+  article.querySelector('#prevFile').onclick = () => advance(-1)
+  article.querySelector('#nextFile').onclick = () => advance(1)
 }
 
 const tools = [
@@ -296,6 +382,7 @@ export const sections = {
       <div class="signature">Amin Ben Cheikh</div>
     <div class="folio-mail"><a href="mailto:amin.bencheikh97@gmail.com">amin.bencheikh97@gmail.com</a>
       <button id="copy" class="cta">Copy email</button></div>
+    <a class="cv-download" href="${window.portfolioCV || '/Amin-Ben-Cheikh-CV.pdf'}" download="Amin-Ben-Cheikh-CV.pdf">↓ Download CV <small>English · PDF · 218 KB</small></a>
     <a class="folio-link" href="https://www.linkedin.com/in/amin-ben-cheikh-04585a179" target="_blank" rel="noopener noreferrer">LinkedIn · Amin Ben Cheikh <span aria-hidden="true">↗</span></a>
     <a class="folio-link" href="https://github.com/megamoo456" target="_blank" rel="noopener noreferrer">GitHub · @megamoo456 <span aria-hidden="true">↗</span></a>
 
@@ -323,6 +410,7 @@ export const sections = {
     `
     <div class="pitch-label">Player scouting <span>●</span> Web & mobile</div>
     <div id="tour"></div>
+    ${visit('talentoo.jpg')}
     <p class="folio-lead">A young player steps onto the pitch. As you scroll, the web introduction follows their journey into the world of scouting.</p>
     ${tags(projects[0][2])}
     <p>Players build profiles and share performance videos. Scouts at clubs and academies can search, filter prospects and watch their play.</p>

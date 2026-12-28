@@ -59,17 +59,18 @@ export function createExplorer({ show, exit, play }) {
   $('#quitSwim').prepend(createElement(X))
   const scene = new T.Scene()
   scene.background = new T.Color(0x70d6dd)
-  const renderer = new T.WebGLRenderer({ antialias: true })
+  const mobile = matchMedia('(pointer: coarse), (max-width: 700px)').matches
+  const renderer = new T.WebGLRenderer({ antialias: !mobile || devicePixelRatio < 1.5 })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.35 : 1.5))
   const canvas = renderer.domElement
   el.prepend(canvas)
   const camera = new T.OrthographicCamera(-15, 15, 10, -10, 0.1, 160)
   const sun = new T.DirectionalLight(0xfff1da, 2)
   sun.position.set(12, 24, 10)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
   Object.assign(sun.shadow.camera, {
     left: -39,
     right: 39,
@@ -402,8 +403,8 @@ export function createExplorer({ show, exit, play }) {
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y,
       d = Math.max(37, Math.hypot(dx, dy))
-    drag.u = dx / d
-    drag.v = dy / d
+    drag.u = Math.hypot(dx, dy) < 6 ? 0 : dx / d
+    drag.v = Math.hypot(dx, dy) < 6 ? 0 : dy / d
     $('#stick span').style.transform =
       `translate(${drag.u * 30}px,${drag.v * 30}px)`
   }
@@ -467,7 +468,9 @@ export function createExplorer({ show, exit, play }) {
       pos.z = clamp(nz, -20, 20)
     } else {
       if (free(nx, pos.z)) pos.x = nx
+      else v.x = 0
       if (free(pos.x, nz)) pos.z = nz
+      else v.z = 0
     }
     if (v.length() > 0.08) {
       const delta = Math.atan2(v.x, v.z) - player.root.rotation.y
@@ -475,6 +478,11 @@ export function createExplorer({ show, exit, play }) {
     }
     player.animate(dt, v.length(), !!run)
   }
+  // Lower the pixel budget on slower phones and recover after sustained headroom.
+  const lookTarget = new T.Vector3()
+  const projected = new T.Vector3()
+  let samples = 0,
+    sampleTime = 0
   function render(now) {
     if (!enabled) return
     frame = requestAnimationFrame(render)
@@ -483,6 +491,21 @@ export function createExplorer({ show, exit, play }) {
     if (isModal()) {
       resetInput()
       return
+    }
+    if (mobile && dt > 0) {
+      samples++
+      sampleTime += dt
+      if (sampleTime >= 2) {
+        const fps = samples / sampleTime
+        const ratio = renderer.getPixelRatio()
+        const next = clamp(
+          ratio + (fps < 27 ? -0.2 : fps > 53 ? 0.1 : 0),
+          0.95,
+          Math.min(devicePixelRatio, 1.35),
+        )
+        if (Math.abs(next - ratio) > 0.01) renderer.setPixelRatio(next)
+        sampleTime = samples = 0
+      }
     }
     elapsed += dt
     if (flight?.open) {
@@ -569,10 +592,10 @@ export function createExplorer({ show, exit, play }) {
     camera.updateProjectionMatrix()
     focus.lerp(
       playing
-        ? new T.Vector3(3.4, 0, -9.5)
+        ? lookTarget.set(3.4, 0, -9.5)
         : flight?.open
-          ? new T.Vector3(flight.x, 1, flight.z + 0.65)
-          : new T.Vector3(pos.x, 0, pos.z - (run ? 4 : 1.35)),
+          ? lookTarget.set(flight.x, 1, flight.z + 0.65)
+          : lookTarget.set(pos.x, 0, pos.z - (run ? 4 : 1.35)),
       damp,
     )
     shotView += (+(playing || !!flight?.open) - shotView) * damp
@@ -591,7 +614,7 @@ export function createExplorer({ show, exit, play }) {
       let best = 4
       nearest = null
       pins.forEach(({ point, pin }, i) => {
-        const p = point.clone().project(camera)
+        const p = projected.copy(point).project(camera)
         const dist = Math.hypot(pos.x - point.x, pos.z - point.z)
         if (dist < best) {
           nearest = stops[i]

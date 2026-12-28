@@ -250,7 +250,7 @@ for name,objects in parts.items():
     o=b.context.object; o.name=name
     b.ops.object.transform_apply(location=False,rotation=True,scale=True)
     b.ops.object.origin_set(type='ORIGIN_GEOMETRY',center='BOUNDS')
-b.ops.export_scene.gltf(filepath=os.path.abspath('public/office.glb'),export_format='GLB',export_yup=True)
+b.ops.export_scene.gltf(filepath=os.path.abspath('.local/office.glb'),export_format='GLB',export_yup=True)
 def point(o,target=(0,0,1.65)):
     o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 b.ops.object.camera_add(location=(8,-11,9.6))
@@ -263,6 +263,9 @@ scene.world=b.data.worlds.new('Sky'); scene.world.color=(.42,.46,.58)
 scene.render.engine='CYCLES'; scene.cycles.samples=6
 scene.render.film_transparent=True
 scene.render.resolution_x=1200; scene.render.resolution_y=1080; scene.render.resolution_percentage=100
-scene.render.filepath=os.path.abspath('public/office.png')
+scene.render.image_settings.file_format='WEBP'
+scene.render.image_settings.quality=87
+scene.render.image_settings.color_mode='RGBA'
+scene.render.filepath=os.path.abspath('public/office.webp')
 b.ops.wm.save_as_mainfile(filepath=os.path.abspath('.local/Studio.blend'))
 b.ops.render.render(write_still=True)

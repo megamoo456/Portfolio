@@ -141,7 +141,10 @@ function openPage(name) {
 }
 dialog.addEventListener('close', () => {
   $('article').replaceChildren()
-  if (!inTown && !transition) scene?.focus()
+  if (!inTown && !transition) {
+    scene?.sleep(false)
+    scene?.focus()
+  }
 })
 function show(name, data = pages[name]) {
   dialog.dataset.section = name
@@ -151,12 +154,13 @@ function show(name, data = pages[name]) {
   $('article').innerHTML = `<h2 id="heading">${title}</h2>${body}`
   if ($('#tour'))
     $('#tour').innerHTML =
-      `<video controls playsinline preload="metadata" poster="${workMedia('talentoo.jpg')}" src="${workMedia('talentoo-tour.mp4')}" aria-label="Talentoo app walkthrough"></video>`
+      `<video controls playsinline preload="none" poster="${workMedia('talentoo.jpg')}" src="${workMedia('talentoo-tour.mp4')}" aria-label="Talentoo app walkthrough"></video>`
   if ($('#startRace'))
     $('#startRace').onclick = () => {
       dialog.close()
       explorer.startRace()
     }
+  scene?.sleep(true)
   dialog.showModal()
   enhanceSection(name)
   activate(name, show)
@@ -208,7 +212,9 @@ window.addEventListener(
   },
   { passive: true },
 )
-const soundtrack = new Audio('/kelibia.mp3')
+const soundtrack = new Audio()
+soundtrack.preload = 'none'
+soundtrack.src = '/kelibia.mp3'
 soundtrack.loop = true
 soundtrack.volume = 0.35
 document.addEventListener(

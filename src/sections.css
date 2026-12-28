@@ -150,7 +150,7 @@ dialog[data-section='work'] {
   --muted: #496180;
   --line: #cad6e6;
   border-radius: 14px;
-  width: min(980px, 96vw);
+  width: min(1150px, 96vw);
   border: 1px solid #8cadd3;
   background: var(--panel);
   color: var(--ink);
@@ -234,7 +234,7 @@ dialog[data-section='work'] h2 {
 .file-window {
   display: grid;
   grid-template-columns: min(31%, 265px) 1fr;
-  height: min(64svh, 585px);
+  height: min(70svh, 750px);
 }
 .file-tree,
 .file-preview {
@@ -354,6 +354,7 @@ dialog[data-section='work'] h2 {
   border-top: 1px solid var(--line);
 }
 @media (max-width: 660px) {
+  #filterProjects,
   .file-path,
   .file-tree {
     display: none;
@@ -1079,5 +1080,152 @@ dialog[data-section='race'] .times li:first-child {
   to {
     stroke-dasharray: 750;
     stroke-dashoffset: 0;
+  }
+}
+#filterProjects {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  width: 26%;
+  color: var(--ink);
+  background: white;
+}
+.file-tree button[hidden] {
+  display: none;
+}
+.file-preview p {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #304763;
+  margin: 12px 0;
+}
+.file-preview video {
+  aspect-ratio: 16/9;
+}
+.file-preview .enlarge {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  cursor: zoom-in;
+}
+.enlarge span {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  border-radius: 6px;
+  background: #101e38df;
+  color: white;
+  font-size: 20px;
+  padding: 4px 10px;
+}
+.steps {
+  display: flex;
+  gap: 4px;
+  margin: 9px 0;
+  flex-wrap: wrap;
+}
+.steps button {
+  flex: auto;
+  background: #edf3fc;
+  color: #23416c;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 9px 6px;
+  min-height: 44px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.steps button[aria-pressed='true'],
+.steps button:hover {
+  background: #144b93;
+  color: white;
+}
+.file-preview figcaption {
+  font-size: 14px;
+  line-height: 1.5;
+}
+article .visit,
+article .cv-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    800 14px/1.3 Manrope,
+    sans-serif;
+  color: white;
+  background: #144b93;
+  border-radius: 8px;
+  text-decoration: none;
+  padding: 12px 14px;
+}
+.file-label .visit {
+  margin-left: auto;
+}
+article .cv-download {
+  background: #165e54;
+  display: flex;
+  justify-content: space-between;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+article .cv-download small {
+  color: #e6fff8;
+  margin: 0;
+  opacity: 1;
+  font-weight: 500;
+}
+article .visit:hover,
+article .cv-download:hover {
+  filter: brightness(1.18);
+}
+dialog.zoom-image {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: #0b1834ed;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: zoom-out;
+  overflow: auto;
+}
+.zoom-image[open] {
+  display: grid;
+  align-items: safe center;
+}
+.zoom-image img {
+  display: block;
+  width: max(100%, 900px);
+  max-width: none;
+  margin: auto;
+  height: auto;
+}
+.zoom-image button {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  color: white;
+  background: #112545;
+  z-index: 1;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 26px;
+}
+@media (max-width: 660px) {
+  .file-label {
+    flex-wrap: wrap;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .file-label .visit {
+    font-size: 12px;
+    padding: 12px 8px;
+  }
+  .steps button {
+    font-size: 12px;
+    padding: 6px 3px;
   }
 }

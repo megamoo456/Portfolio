@@ -10,6 +10,7 @@ export function createTown(scene) {
   const tiles = new Map(),
     palette = new Map(),
     shapes = new Map()
+  const cloth = { p: [], c: [], slack: [] }
   const blue = 0x1562bd,
     sky = 0x30a7e4,
     ink = 0x143e66,
@@ -90,6 +91,14 @@ export function createTown(scene) {
   function quad(c, a, b, d, e) {
     tri(c, a, b, d)
     tri(c, a, d, e)
+  }
+  function pennant(c, ...points) {
+    const tone = color(c)
+    for (const [x, y, z, slack] of points) {
+      cloth.p.push(x, y, z)
+      cloth.c.push(tone.r, tone.g, tone.b)
+      cloth.slack.push(slack)
+    }
   }
 
   // Warm limestone lanes and a scalloped sandbar, edged with wet sand.
@@ -731,26 +740,37 @@ export function createTown(scene) {
     drum(x, 7.47, z, 0.63, 0.91, gold)
     drum(x, 8.15, z, 0.93, 0.48, clay, 0)
     drum(x + 2.8, 5.85, z, 0.043, 3.75, ink)
-    box(x + 3.7, 7.11, z, 1.81, 1.17, 0.04, red)
-    drum(x + 3.7, 7.11, z + 0.026, 0.357, 0.047, white, 1, 20, Math.PI / 2)
-    drum(x + 3.7, 7.11, z + 0.053, 0.254, 0.045, red, 1, 20, Math.PI / 2)
-    drum(x + 3.77, 7.11, z + 0.089, 0.212, 0.035, white, 1, 20, Math.PI / 2)
-    for (let i = 0; i < 5; i++) {
-      const a = (tau * i) / 5
-      tri(
-        red,
-        [x + 3.8 + 0.136 * cos(a), 7.11 + 0.136 * sin(a), z + 0.12],
-        [
-          x + 3.8 + 0.067 * cos(a + 1.65),
-          7.11 + 0.067 * sin(a + 1.65),
-          z + 0.12,
-        ],
-        [
-          x + 3.8 + 0.067 * cos(a - 1.65),
-          7.11 + 0.067 * sin(a - 1.65),
-          z + 0.12,
-        ],
-      )
+    const flag = (u, v, d = 0) => [x + 2.8 + u, 7.11 + v, z + d, u * 1.45 / 1.8]
+    for (let i = 0; i < 10; i++) {
+      const u = i * 0.18, v = u + 0.18
+      pennant(red, flag(u, -0.585), flag(v, -0.585), flag(v, 0.585))
+      pennant(red, flag(u, -0.585), flag(v, 0.585), flag(u, 0.585))
+    }
+    const badge = [
+      [0.9, 0.357, white, 0.017],
+      [0.9, 0.245, red, 0.038],
+      [0.958, 0.197, white, 0.059],
+    ]
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 24; i++) {
+        const a = i * tau / 24
+        const b = (i + 1) * tau / 24
+        for (const [u, r, c, depth] of badge)
+          pennant(
+            c,
+            flag(u, 0, side * depth),
+            flag(u + r * cos(a), r * sin(a), side * depth),
+            flag(u + r * cos(b), r * sin(b), side * depth),
+          )
+      }
+    }
+    for (const side of [-1, 1]) {
+      const star = (i) => {
+        const a = i * tau / 10, r = i % 2 ? 0.044 : 0.104
+        return flag(0.995 + r * cos(a), r * sin(a), side * 0.074)
+      }
+      for (let i = 0; i < 10; i++)
+        pennant(red, flag(0.995, 0, side * 0.074), star(i), star(i + 1))
     }
   }
   kasbah(-14, -25)
@@ -1023,67 +1043,17 @@ export function createTown(scene) {
         0,
         Math.atan2(v - y, w / n),
       )
-      tri(
+      pennant(
         [red, cream, sky, gold, mint][i % 5],
-        [u + 0.04, y, z],
-        [u + w / (2 * n), y - 0.44, z],
-        [u + w / n - 0.04, v, z],
+        [u + 0.04, y, z, 0],
+        [u + w / (2 * n), y - 0.44, z, 1],
+        [u + w / n - 0.04, v, z, 0],
       )
     }
   }
   bunting(0.62, 6.47, 7.6)
   bunting(-16.32, -4.6, 8.01)
   bunting(-14, 22.94, 7.2)
-
-  // Sailboats sit beyond the slalom lane. Hulls and sails are double-sided.
-  function boat(x, z, c, side) {
-    const keel = (k, l, y) => [x + k, y, z + l]
-    for (const k of [-1, 1]) {
-      quad(
-        c,
-        keel(0, -2, 0.52),
-        keel(0.74 * k, -0.82, 0.44),
-        keel(0.48 * k, -0.65, -0.2),
-        keel(0, -1, -0.2),
-      )
-      quad(
-        c,
-        keel(0.74 * k, -0.82, 0.44),
-        keel(0.74 * k, 1.46, 0.44),
-        keel(0.51 * k, 1.33, -0.2),
-        keel(0.48 * k, -0.65, -0.2),
-      )
-      box(x + 0.71 * k, 0.47, z + 0.31, 0.1, 0.088, 2.38, cream)
-    }
-    quad(
-      c,
-      keel(-0.74, 1.46, 0.44),
-      keel(0.74, 1.46, 0.44),
-      keel(0.51, 1.33, -0.2),
-      keel(-0.51, 1.33, -0.2),
-    )
-    box(x, 0.33, z + 0.34, 1.33, 0.18, 2.24, oak)
-    tri(
-      oak,
-      keel(0, -1.95, 0.43),
-      keel(0.74, -0.76, 0.43),
-      keel(-0.74, -0.76, 0.43),
-    )
-    drum(x, 2.04, z, 0.048, 3.28, wood)
-    tri(cream, keel(0, 0, 3.52), keel(0.75 * side, 1.4, 0.85), keel(0, 0, 0.81))
-    tri(
-      c,
-      keel(0, 0, 3.3),
-      keel(-0.26 * side, -1.68, 0.88),
-      keel(0, -0.15, 0.88),
-    )
-    tri(c, keel(0, 0, 3.72), keel(0.22, 0.71, 3.56), keel(0, 0, 3.38))
-  }
-  boat(16, 26, red, 1)
-  boat(20, -26, blue, -1)
-  boat(31, 4, gold, 1)
-  boat(33, -12, red, -1)
-  boat(-39, 3, mint, -1)
 
   // The sea extends underneath the island, with alternating strips of shallows.
   const seaP = [],
@@ -1118,7 +1088,7 @@ export function createTown(scene) {
     vertexColors: true,
     side: T.DoubleSide,
   })
-  function build(p, c, shadow) {
+  function build(p, c, shadow, surface = material) {
     const geom = new T.BufferGeometry()
     geom.setAttribute('position', new T.Float32BufferAttribute(p, 3))
     const rgb = new Uint8Array(c.length)
@@ -1130,14 +1100,30 @@ export function createTown(scene) {
     for (let i = 0; i < normals.length; i++)
       packed[i] = Math.round(normals[i] * 127)
     geom.setAttribute('normal', new T.BufferAttribute(packed, 3, true))
-    const mesh = new T.Mesh(geom, material)
+    const mesh = new T.Mesh(geom, surface)
     mesh.castShadow = shadow
     mesh.receiveShadow = true
     scene.add(mesh)
+    return geom
   }
   build(seaP, seaC, false)
   for (const b of tiles.values()) build(b.p, b.c, true)
   tiles.clear()
+  // The cloth slack keeps tied vertices still and gives the free edges a gust.
+  const time = { value: 0 }
+  const wind = material.clone()
+  wind.onBeforeCompile = (shader) => {
+    shader.uniforms.townTime = time
+    shader.vertexShader = `uniform float townTime; attribute float slack;\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float gust = sin(townTime * 4.2 + position.x * 2.1 + position.z * 0.76);
+        transformed.z += slack * (0.15 * gust + 0.06 * sin(townTime * 7.9 + position.x));
+        transformed.y += slack * 0.065 * gust;
+      `)
+  }
+  const flags = build(cloth.p, cloth.c, false, wind)
+  flags.setAttribute('slack', new T.Float32BufferAttribute(cloth.slack, 1))
   // Soft contact shading remains attached to props when shadow resolution is low.
   const foot = [],
     tint = []
@@ -1210,33 +1196,34 @@ export function createTown(scene) {
     })
   }
   const foam = new T.PlaneGeometry().rotateX(-Math.PI / 2)
-  const froth = new T.InstancedMesh(
-    foam,
-    new T.MeshBasicMaterial(),
-    waves.length,
-  )
-  froth.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  waves.forEach((w, i) => froth.setColorAt(i, color(w.tone)))
+  const water = new T.MeshBasicMaterial()
+  water.onBeforeCompile = (shader) => {
+    shader.uniforms.townTime = time
+    shader.vertexShader = `uniform float townTime; attribute vec3 foamShape;\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float crest = townTime * 1.39 + foamShape.x;
+        float pulse = 0.52 + sin(crest) * 0.48;
+        float shore = foamShape.z;
+        transformed.x *= mix(0.05 + foamShape.y * 0.07, 0.09 + pulse * 0.1, shore);
+        transformed.x += mix(0.42, 0.14, shore) * cos(crest);
+        transformed.z *= mix((0.19 + foamShape.y) * pulse, 0.63, shore);
+      `)
+  }
+  const froth = new T.InstancedMesh(foam, water, waves.length)
+  const foamShape = new Float32Array(waves.length * 3)
+  waves.forEach(({ x, z, shore, phase, r, tone }, i) => {
+    froth.setMatrixAt(i, mat.makeTranslation(x, shore ? -0.081 : -0.101, z))
+    froth.setColorAt(i, color(tone))
+    foamShape.set([phase, r, Number(shore)], i * 3)
+  })
+  foam.setAttribute('foamShape', new T.InstancedBufferAttribute(foamShape, 3))
   froth.frustumCulled = false
   scene.add(froth)
   const life = createLife(scene, colliders, panes, lamps)
   function update(t, player, dt) {
     life.update(t, player, dt)
-    for (let i = 0; i < waves.length; i++) {
-      const { x, z, shore, phase, r } = waves[i]
-      const a = t * 1.39 + phase,
-        pulse = 0.52 + sin(a) * 0.48
-      const width = shore ? 0.09 + pulse * 0.1 : 0.05 + r * 0.07
-      const length = shore ? 0.63 : (0.19 + r) * pulse
-      mat.makeScale(width, 1, length)
-      mat.setPosition(
-        x + (shore ? 0.14 : 0.42) * cos(a),
-        shore ? -0.081 : -0.101,
-        z,
-      )
-      froth.setMatrixAt(i, mat)
-    }
-    froth.instanceMatrix.needsUpdate = true
+    time.value = t
   }
   update(0)
   return {

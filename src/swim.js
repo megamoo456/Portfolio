@@ -45,14 +45,23 @@ export function avatar(scene) {
     torso.add(arm, leg)
     arm.position.set(0.345 * s, 0.34, 0)
     leg.position.set(0.15 * s, -0.15, 0)
-    round(arm, skin, 0, -0.32, 0, 0.103, 0.28, 0.112)
+    const knee = new T.Group(),
+      elbow = new T.Group()
+    leg.add(knee)
+    knee.position.y = -0.26
+    arm.add(elbow)
+    elbow.position.y = -0.26
+    round(arm, skin, 0, -0.2, 0, 0.105, 0.135, 0.11)
+    round(elbow, skin, 0, -0.128, 0, 0.1, 0.199, 0.106)
     round(arm, orange, 0, -0.077, 0, 0.137, 0.18, 0.141)
-    round(leg, skin, 0, -0.36, 0, 0.115, 0.234, 0.12)
+    round(knee, skin, 0, -0.1, 0, 0.115, 0.234, 0.12)
     block(leg, navy, 0, -0.125, 0, 0.267, 0.34, 0.335)
-    round(leg, white, 0, -0.527, 0.04, 0.145, 0.116, 0.207)
-    limbs.push({ arm, leg, s })
+    round(knee, white, 0, -0.267, 0.04, 0.145, 0.116, 0.207)
+    limbs.push({ arm, leg, knee, elbow, s })
   }
-  let phase = 0
+  let phase = 0,
+    effort = 0,
+    breath = 0
   return {
     root,
     sip(t) {
@@ -62,18 +71,27 @@ export function avatar(scene) {
       torso.rotation.x = 0.11 * lift
     },
     animate(dt, speed, swim) {
-      phase += dt * (speed * 2.35 + 1)
-      torso.rotation.x = swim ? 1.34 : 0
+      effort = T.MathUtils.damp(effort, Math.min(1, speed / 4), 13, dt)
+      breath += dt * 2.6
+      phase += dt * (swim ? 1.4 + speed * 1.65 : speed * 2.47)
+      const cycle = Math.sin(phase) * effort
+      torso.rotation.x = swim ? 1.34 : 0.14 * effort
+      torso.rotation.y = swim ? 0.21 * Math.cos(phase) : -0.12 * cycle
+      torso.rotation.z = swim ? 0.08 * cycle : 0.045 * cycle
       torso.position.y = swim
         ? 0.056 + 0.055 * Math.cos(phase * 2)
-        : 0.785 + 0.063 * Math.abs(Math.sin(phase)) * Math.min(speed, 1)
-      for (const { arm, leg, s } of limbs) {
-        arm.rotation.z = s * (swim ? 0.42 : 0.12)
+        : 0.789 + 0.065 * Math.abs(cycle) + 0.009 * Math.sin(breath)
+      for (const { arm, leg, knee, elbow, s } of limbs) {
+        const swing = s * cycle
+        arm.rotation.z = s * (swim ? 0.42 : 0.13 + 0.06 * effort)
         arm.rotation.x = swim
           ? phase + (s > 0 ? Math.PI : 0)
-          : s * Math.sin(phase) * 0.77 * Math.min(speed, 1)
-        leg.rotation.x =
-          -s * Math.sin(phase) * Math.min(speed, 1) * (swim ? 0.32 : 0.73)
+          : swing * 0.77 + 0.32 * effort
+        elbow.rotation.x = swim ? -0.5 + 0.32 * swing : -0.1 - 0.88 * effort
+        leg.rotation.x = -swing * (swim ? 0.32 : 0.76) - 0.15 * effort
+        knee.rotation.x = swim
+          ? 0.2 + 0.17 * swing
+          : 0.06 + effort * (0.5 + 0.48 * s * Math.cos(phase))
       }
     },
   }

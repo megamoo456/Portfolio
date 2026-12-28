@@ -71,12 +71,47 @@ export function host(scene, props, physics) {
     mode = m
     time = 0
   }
+  // Route around the rolled-back chair. The tangent keeps the path outside
+  // its clearance circle even when a second click reverses the ball.
+  let velocity = 0,
+    gait = 0,
+    drive = 0,
+    crouch = 0,
+    touch = 0
   function walk(x, z, dt, speed = 2.35) {
     goal.set(x, 0, z).sub(mirror)
     const d = goal.length()
-    if (d < 0.045) return true
-    turn(Math.atan2(goal.x, goal.z), dt)
-    mirror.addScaledVector(goal, Math.min(1, (speed * dt) / d))
+    if (d < 0.035) return true
+    goal.divideScalar(d)
+    const rx = mirror.x - 0.02,
+      rz = mirror.z - 1.04
+    const along = -(rx * goal.x + rz * goal.z)
+    const across = rx * goal.z - rz * goal.x
+    const radius = 0.91
+    if (along > 0 && along < d && Math.abs(across) < radius) {
+      const sign = across >= 0 ? 1 : -1
+      const r = Math.hypot(rx, rz)
+      const inward = Math.sqrt(Math.max(0, r * r - radius * radius))
+      goal
+        .set(
+          -rx * inward - sign * rz * radius,
+          0,
+          -rz * inward + sign * rx * radius,
+        )
+        .normalize()
+    }
+    const yaw = Math.atan2(goal.x, goal.z)
+    turn(yaw, dt)
+    const forward = Math.max(0.12, Math.cos(yaw - root.rotation.y))
+    velocity = T.MathUtils.damp(
+      velocity,
+      Math.min(speed, Math.sqrt(15 * d)) * forward,
+      12,
+      dt,
+    )
+    const distance = Math.min(d, velocity * dt)
+    mirror.addScaledVector(goal, distance)
+    gait += distance * 4.35
     return false
   }
   function turn(a, dt) {
@@ -86,7 +121,8 @@ export function host(scene, props, physics) {
   }
   function act(type) {
     after = type
-    timeout = clock + 6
+    timeout = clock + 6.8
+    touch = 0
     if (mode === 'sit' || mode === 'sitdown') change('rise')
     else if (mode !== 'rise' && mode !== 'out') change('route')
   }
@@ -108,19 +144,15 @@ export function host(scene, props, physics) {
         break
       case 'rise':
         seat = Math.max(0, seat - dt * 1.8)
-        mirror.z = -0.13 + 0.37 * (1 - seat)
+        mirror.z = -0.13 + 0.19 * (1 - seat)
         if (!seat) change('out')
         break
       case 'out':
-        if (to(after === 'music' ? -1.1 : 1.08, 0.18)) change('route')
+        if (to(after === 'music' ? -1.1 : 1.08, 0.05)) change('route')
         break
       case 'route':
-        if (after === 'music') {
-          if (mirror.x > -0.65 && mirror.z > 0.45) {
-            to(0.95, 0.03)
-            if (mirror.z < 0.46) mirror.z = 0.04
-          } else if (to(-1.32, -0.27)) change('radio')
-        } else change('chase')
+        if (after !== 'music') change('chase')
+        else if (to(-1.32, -0.27)) change('radio')
         break
       case 'radio':
         turn(-2.1, dt)
@@ -134,63 +166,88 @@ export function host(scene, props, physics) {
         break
       case 'chase': {
         const p = props.ball.position
-        const x = T.MathUtils.clamp(p.x, -1.45, 2.31),
-          z = T.MathUtils.clamp(p.z, -0.45, 2.17)
-        const d = Math.hypot(x - mirror.x, z - mirror.z)
-        if (d > 0.75) {
-          if (mirror.z < 1.43 && z > 1.4 && Math.abs(mirror.x) < 1.03)
-            to(mirror.x < 0 ? -1.15 : 1.15, mirror.z)
-          else if (mirror.x * x < 0 && mirror.z < 1.7 && mirror.z > 0.25)
-            to(mirror.x, 1.95)
-          else to(x, z, 2.7)
+        const dx = p.x - mirror.x,
+          dz = p.z - mirror.z
+        const distance = Math.hypot(dx, dz)
+        const yaw = Math.atan2(dx, dz)
+        if (distance > 0.84) {
+          touch = 0
+          const x = T.MathUtils.clamp(p.x, -1.58, 2.56)
+          const z = T.MathUtils.clamp(p.z, -0.52, 2.29)
+          to(x, z, Math.min(3, Math.max(0.45, (distance - 0.74) * 6)))
         } else {
-          turn(Math.atan2(p.x - mirror.x, p.z - mirror.z), dt)
-          bend = 0.46
-          reach = 0.57
-          if (clock > playAgain && p.y < 0.73 && clock < timeout - 1.55) {
-            physics.kick('ball')
-            playAgain = clock + 1.55
-          }
+          turn(yaw, dt)
+          if (
+            clock > playAgain &&
+            p.y < 0.92 &&
+            Math.cos(yaw - root.rotation.y) > 0.88 &&
+            clock < timeout - 1
+          ) {
+            touch += dt
+            if (touch >= 0.18) {
+              physics.tap(dx, dz)
+              playAgain = clock + 1.15
+              touch = 0
+            }
+          } else touch = 0
         }
+        bend =
+          0.78 *
+          T.MathUtils.smoothstep(1.32 - distance, 0, 0.54) *
+          T.MathUtils.smoothstep(1.7 - p.y, 0, 0.95)
+        reach = bend * 0.28
         if (clock > timeout) change('back')
         break
       }
       case 'back':
-        if (to(mirror.x < 0 ? -1.08 : 1.08, 0.12)) change('seat')
+        if (to(0.02, 0.06)) change('seat')
         break
       case 'seat':
-        if (to(0.02, 0.24)) change('sitdown')
+        turn(Math.PI, dt)
+        if (Math.cos(root.rotation.y) < -0.99) change('sitdown')
         break
       case 'sitdown':
         turn(Math.PI, dt)
         seat = Math.min(1, seat + dt * 1.36)
-        mirror.z = -0.13 + 0.37 * (1 - seat)
+        mirror.z = -0.13 + 0.19 * (1 - seat)
         if (seat === 1) change('sit')
         break
     }
-    chair.position.z = home.z + 0.74 * (1 - seat)
+    chair.position.z = home.z + 1.04 * (1 - seat)
     dance += (danceTarget - dance) * (1 - Math.exp(-dt * 9))
+    if (!moving) velocity = T.MathUtils.damp(velocity, 0, 16, dt)
+    drive = T.MathUtils.damp(drive, Math.min(1, velocity / 2.25), 14, dt)
+    crouch = T.MathUtils.damp(crouch, bend, 12, dt)
     const beat = Math.sin(clock * 10),
-      stride = Math.sin(clock * 11) * moving
+      stride = Math.sin(gait) * drive
     root.position.set(
       mirror.x,
       floor +
         1.04 +
         seat * 0.034 +
-        0.057 * Math.abs(stride) +
+        0.046 * Math.abs(stride) -
+        0.32 * crouch +
         dance * 0.1 * Math.abs(beat),
       mirror.z,
     )
-    chest.rotation.x = 0.116 * seat + bend + 0.028 * Math.cos(clock * 2)
+    chest.rotation.x = 0.116 * seat + crouch + 0.028 * Math.cos(clock * 2)
     chest.rotation.z = dance * 0.21 * beat
     head.rotation.y = 0.14 * Math.sin(clock * 1.4)
-    head.rotation.x = 0.044 * Math.sin(clock * 3) + 0.15 * seat
+    head.rotation.x = 0.044 * Math.sin(clock * 3) + 0.15 * seat + 0.28 * crouch
     for (const { s, arm, hip, knee, elbow } of pairs) {
-      hip.rotation.x = -seat * 1.5 + stride * 0.65 * s - 0.24 * dance
+      hip.rotation.x =
+        -seat * 1.5 + stride * 0.65 * s - 0.85 * crouch - 0.24 * dance
       knee.rotation.x =
-        seat * 1.37 + Math.max(0, -stride * s) * 0.69 + dance * 0.4
+        seat * 1.37 +
+        1.7 * crouch +
+        Math.max(0, -stride * s) * 0.69 +
+        dance * 0.4
       arm.rotation.x =
-        -seat * 0.91 + stride * 0.51 * s - reach * 1.18 - dance * 0.86
+        -seat * 0.91 -
+        stride * 0.51 * s +
+        crouch * 0.7 -
+        reach * 1.18 -
+        dance * 0.86
       arm.rotation.z = s * (0.124 + dance * (1.75 + s * beat * 0.5))
       elbow.rotation.x =
         -0.18 - seat * (0.74 + 0.13 * Math.sin(clock * 9 + s)) - dance * 0.78
