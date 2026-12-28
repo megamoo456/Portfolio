@@ -9,7 +9,10 @@ import * as T from 'three'
 import { createTown } from './town.js'
 import { penalty } from './keeper.js'
 import { stamp } from './activities.js'
-import { avatar, course, saveTime, rankings } from './swim.js'
+import { course, saveTime, rankings } from './swim.js'
+import { avatar } from './avatar6.js'
+import { summer } from './summer.js'
+import { collect } from './passport.js'
 import {
   createElement,
   House,
@@ -56,7 +59,7 @@ const stops = [
   ['marina', 'Marina', 10, -12.5, Sailboat],
 ]
 const clamp = T.MathUtils.clamp
-export function createExplorer({ show, exit, play }) {
+export function createExplorer({ show, exit, play, audio, localMusic }) {
   const el = document.createElement('section')
   el.id = 'explorer'
   el.setAttribute('aria-label', 'Kélibia summer town')
@@ -113,7 +116,7 @@ export function createExplorer({ show, exit, play }) {
     player = avatar(scene),
     pos = player.root.position,
     swim = course(scene)
-  const shootout = penalty(scene, town.ball, el, play)
+  const shootout = penalty(scene, town.ball, el, play, player)
   let playing = false,
     shotView = false,
     trainAngle = 0,
@@ -207,7 +210,7 @@ export function createExplorer({ show, exit, play }) {
     flight,
     lockUntil = 0
   const keys = new Set()
-  const isModal = () => document.querySelector('dialog').open
+  const isModal = () => !!document.querySelector('dialog[open]')
   const expanded = () => el.classList.contains('expanded')
   function resetInput() {
     keys.clear()
@@ -365,6 +368,7 @@ export function createExplorer({ show, exit, play }) {
   $('#readMenu').onclick = () => table(true)
   $('#stepAway').onclick = () => table(false)
   $('#drink').onclick = () => {
+    collect('coffee')
     $('#cafeTable').hidden = true
     go(
       stops.find((s) => s[0] === 'about'),
@@ -402,6 +406,10 @@ export function createExplorer({ show, exit, play }) {
   window.addEventListener('keydown', (e) => {
     if (!enabled || isModal() || e.metaKey || e.ctrlKey || e.altKey) return
     const key = e.key.toLowerCase()
+    if (guide.active) {
+      guide.key(e)
+      return
+    }
     if (screen.active) {
       if (key === 'escape') screen.stop()
       return
@@ -435,6 +443,14 @@ export function createExplorer({ show, exit, play }) {
     }
     if (!run && key === 'm' && !e.repeat) mapToggle(!expanded())
     if (expanded()) return
+    if (!run && !transit.active && !flight && !e.repeat) {
+      if (key === 'g') guide.home()
+      if (key === ' ' && e.target === document.body) {
+        player.act('jump')
+        e.preventDefault()
+      }
+      if (key === 'shift') keys.add(key)
+    }
     if (!run && key === 'e' && nearest && !e.repeat) go(nearest, true)
     if (valid.includes(key)) {
       controls.cancelPath()
@@ -461,6 +477,7 @@ export function createExplorer({ show, exit, play }) {
       return targetZoom
     },
     active() {
+      if (guide.active) return false
       if (flight?.table && enabled && !isModal()) {
         table(true)
         return false
@@ -481,10 +498,30 @@ export function createExplorer({ show, exit, play }) {
       return !flight
     },
   })
+  const guide = summer({
+    el,
+    scene,
+    renderer,
+    camera,
+    player,
+    pos,
+    resetInput,
+    play,
+    show,
+    interact,
+    go,
+    stops,
+    audio,
+    free,
+    mobile,
+  })
   $('#closer').onclick = () => (targetZoom = Math.min(1.5, targetZoom + 0.2))
   $('#farther').onclick = () => (targetZoom = Math.max(0.7, targetZoom - 0.2))
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) resetInput()
+    if (document.hidden) {
+      resetInput()
+      guide.mute()
+    }
   })
   function resize() {
     controls.reset()
@@ -517,7 +554,13 @@ export function createExplorer({ show, exit, play }) {
       (controls.navigating || z < -0.05 || Math.abs(x) > 0.05)
     )
       run.start = now
-    const speed = run ? (run.slow > now ? 0.98 : 3.65) : 5.9
+    const speed = run
+      ? run.slow > now
+        ? 0.98
+        : 3.65
+      : keys.has('shift') || Math.hypot(controls.u, controls.v) > 0.94
+        ? 7.6
+        : 5.9
     const k = 1 - Math.exp(-dt * 12)
     if (!controls.follow(dt, speed, v)) {
       v.x += (x * speed - v.x) * k
@@ -529,9 +572,15 @@ export function createExplorer({ show, exit, play }) {
         pos.z = clamp(nz, -20, 20)
       } else {
         if (free(nx, pos.z)) pos.x = nx
-        else v.x = 0
+        else {
+          if (Math.abs(v.x) > 2) player.act('hit')
+          v.x = 0
+        }
         if (free(pos.x, nz)) pos.z = nz
-        else v.z = 0
+        else {
+          if (Math.abs(v.z) > 2) player.act('hit')
+          v.z = 0
+        }
       }
     }
     if (v.length() > 0.08) {
@@ -552,6 +601,7 @@ export function createExplorer({ show, exit, play }) {
     const dt = Math.max(0, Math.min(0.08, (now - last) / 1000))
     last = now
     if (isModal()) {
+      guide.mute()
       resetInput()
       return
     }
@@ -571,11 +621,24 @@ export function createExplorer({ show, exit, play }) {
       }
     }
     elapsed += dt
+    if (audio() && Math.floor(elapsed * 6) !== Math.floor((elapsed - dt) * 6))
+      localMusic(pos.x, pos.z)
     cycle.tick(dt)
     if (screen.active) {
+      guide.mute()
       screen.draw(renderer)
       return
     }
+    outline.visible = !run && !transit.active && !guide.active
+    if (
+      guide.tick(
+        dt,
+        elapsed,
+        v.length(),
+        run || playing || expanded() || flight || transit.active,
+      )
+    )
+      return
     if (flight?.open) {
       const a =
         reduced || flight.table ? 1 : clamp((now - flight.start) / 950, 0, 1)
@@ -610,9 +673,10 @@ export function createExplorer({ show, exit, play }) {
     if (flight?.table) town.action('about', elapsed - 1)
     if (!expanded() && !flight && !playing) move(dt, now)
     town.update(elapsed, pos, dt)
-    outline.visible = !run && !transit.active
-    if (playing) shootout.tick(elapsed, dt)
-    else if (!transit.active && town.dribble(dt, pos, elapsed)) {
+    if (playing) {
+      player.animate(dt, 0, false)
+      shootout.tick(elapsed, dt)
+    } else if (!transit.active && town.dribble(dt, pos, elapsed)) {
       goalUntil = now + 1200
       play(840)
     }
@@ -620,6 +684,7 @@ export function createExplorer({ show, exit, play }) {
     const hit = swim(elapsed, pos, !!run)
     if (run) {
       if (hit && run.immune < now) {
+        player.act('hit')
         run.immune = now + 2050
         run.slow = now + 1250
         run.hits++
@@ -642,6 +707,7 @@ export function createExplorer({ show, exit, play }) {
         const result = { time, hits: run.hits }
         saveTime(time)
         stamp('finish')
+        collect('swimmer')
         endRace()
         play(820)
         show('race', rankings(result))
@@ -732,6 +798,9 @@ export function createExplorer({ show, exit, play }) {
     renderer.render(scene, camera)
   }
   return {
+    inside: () => guide.active,
+    returnOutside: guide.stop,
+    visit: guide.visit,
     startRace,
     light,
     challenge,
@@ -743,6 +812,7 @@ export function createExplorer({ show, exit, play }) {
       )
     },
     enter() {
+      collect('town')
       light(document.body.classList.contains('night'))
       audioIcon()
       enabled = true
@@ -760,6 +830,7 @@ export function createExplorer({ show, exit, play }) {
       render(last)
     },
     wheel(delta) {
+      if (guide.active) return
       if (
         performance.now() < lockUntil ||
         run ||
@@ -775,6 +846,8 @@ export function createExplorer({ show, exit, play }) {
       targetZoom = clamp(targetZoom - delta * 0.001, 0.7, 1.5)
     },
     leave() {
+      localMusic()
+      guide.leave()
       if (playing) leavePitch()
       screen.stop()
       transit.stop()

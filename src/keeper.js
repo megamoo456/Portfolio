@@ -1,7 +1,7 @@
 import { avatar } from './swim.js'
 import { stamp } from './activities.js'
 
-export function penalty(scene, ball, el, play) {
+export function penalty(scene, ball, el, play, player) {
   const keeper = avatar(scene)
   keeper.root.visible = false
   const hud = document.createElement('div')
@@ -29,6 +29,7 @@ export function penalty(scene, ball, el, play) {
       return
     }
     shoot = { dir, start: now, stopped: false }
+    player.act('kick')
     play(230)
   }
   hud

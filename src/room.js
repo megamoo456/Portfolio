@@ -202,7 +202,7 @@ export async function mount(el, pick) {
     spin = 0
   const ray = new T.Raycaster()
   const tips = {
-    work: 'Project archive',
+    work: 'AminOS',
     desk: 'Project archive',
     talent: 'Talentoo · Watch the tour',
     library: 'Career journey',
@@ -376,7 +376,8 @@ export async function mount(el, pick) {
   el.onpointerdown = (e) => {
     tip.hidden = true
     const hotspot = e.target.closest('button')
-    if (start || e.button !== 0 || (hotspot && e.pointerType !== 'touch')) return
+    if (start || e.button !== 0 || (hotspot && e.pointerType !== 'touch'))
+      return
     // A marker may move between finger-down and release as the camera
     // settles. Capture on the room and keep the original touch target.
     start = {
@@ -385,6 +386,7 @@ export async function mount(el, pick) {
       id: e.pointerId,
       slop: e.pointerType === 'touch' ? 14 : 6,
       name: hotspot?.dataset.page || hit(e),
+      marker: !!hotspot,
     }
     rot = target
     el.setPointerCapture(e.pointerId)
@@ -423,7 +425,7 @@ export async function mount(el, pick) {
   }
   el.onpointerup = (e) => {
     if (start?.id !== e.pointerId) return
-    const { name, slop, moved } = start
+    const { name, slop, moved, marker } = start
     const dx = e.clientX - start.x,
       dy = e.clientY - start.y
     start = null
@@ -432,12 +434,12 @@ export async function mount(el, pick) {
       return
     }
     if (moved || Math.hypot(dx, dy) > slop) return
-    activate(name)
+    activate(name, !marker)
   }
-  function activate(name) {
+  function activate(name, physical = false) {
     if (!name || name === 'shell') return
     el.dataset.lastObject = name
-    pick(name)
+    pick(name === 'work' && physical ? 'aminos' : name)
     if (name === 'ball' || name.startsWith('cube')) physics.kick(name)
     if (name === 'ball' && !reduced) resident.act('ball')
     if (!reduced) {

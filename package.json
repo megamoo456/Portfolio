@@ -16,6 +16,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:touch": "npm run build && node studio/touch-check.mjs",
+    "test:summer": "npm run build && node studio/summer-check.mjs",
     "test": "node studio/host-check.mjs && node studio/walk-check.mjs && npm run build && node studio/check.mjs"
   },
   "type": "module"

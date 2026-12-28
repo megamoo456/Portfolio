@@ -578,7 +578,7 @@ export function createTown(scene) {
   // Summer cinema, with the active projection surface supplied by coast.js.
   wall(9.7, -26.25, 4, 0.45)
   box(9.7, 2.06, -26.22, 3.94, 2.34, 0.22, navy)
-  for (const x of [7.80, 11.60]) {
+  for (const x of [7.8, 11.6]) {
     box(x, 1.72, -26.31, 0.14, 3.44, 0.14, wood)
     box(x, 0.32, -26.31, 0.49, 0.64, 0.44, cream)
     for (let i = 0; i < 5; i++)
@@ -1200,16 +1200,46 @@ export function createTown(scene) {
   tiles.clear()
   // The cloth slack keeps tied vertices still and gives the free edges a gust.
   const time = { value: 0 }
+  const breeze = { value: 1 },
+    wet = { value: 0 }
+  // Shared world coordinates keep the cloud shadows continuous across tiles.
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { townTime: time, breeze, wet })
+    shader.vertexShader =
+      'uniform float townTime,breeze; varying float shade6;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      float phase=position.x*.21+townTime*.15;
+      shade6=smoothstep(.6,1.8,sin(phase)+cos(position.z*.42+phase*.6));
+      if(position.y>2. && color.g>color.r*1.6 && color.g>color.b*1.3){
+        transformed.x+=breeze*.07*sin(position.z*.62+townTime*2.);
+      }
+      if(position.y<-.11) transformed.y+=.026*breeze*sin(position.x*2.+townTime*1.6+position.z*.22);
+    `,
+      )
+    shader.fragmentShader =
+      'uniform float wet; varying float shade6;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      diffuseColor.rgb*=1.-.18*shade6-.24*wet;
+    `,
+      )
+  }
   const wind = material.clone()
   wind.onBeforeCompile = (shader) => {
+    shader.uniforms.breeze = breeze
     shader.uniforms.townTime = time
     shader.vertexShader =
-      `uniform float townTime; attribute float slack;\n${shader.vertexShader}`.replace(
+      `uniform float townTime,breeze; attribute float slack;\n${shader.vertexShader}`.replace(
         '#include <begin_vertex>',
         `
         #include <begin_vertex>
         float gust = sin(townTime * 4.2 + position.x * 2.1 + position.z * 0.76);
-        transformed.z += slack * (0.15 * gust + 0.06 * sin(townTime * 7.9 + position.x));
+          transformed.z += breeze * slack * (0.15 * gust + 0.06 * sin(townTime * 7.9 + position.x));
         transformed.y += slack * 0.065 * gust;
       `,
       )
@@ -1317,6 +1347,8 @@ export function createTown(scene) {
   scene.add(froth)
   const life = createLife(scene, colliders, panes, lamps)
   function update(t, player, dt) {
+    breeze.value = scene.userData.breeze ?? 1
+    wet.value = Number(!!scene.userData.wet)
     life.update(t, player, dt)
     time.value = t
   }

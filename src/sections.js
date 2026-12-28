@@ -2,6 +2,7 @@ import { t } from './locale.js'
 import { tours, destinations } from './tours.js'
 import './sections.css'
 import { projects } from './projects.js'
+import { collect } from './passport.js'
 
 function tags(stack) {
   return `<ul class="folio-tags">${stack
@@ -142,6 +143,7 @@ function browseFiles(article) {
     pane.querySelector('video')?.pause()
     index = (index + projects.length) % projects.length
     const selected = buttons[index]
+    collect('project:' + projects[index][0])
     if (selected.hidden) {
       filter.value = ''
       filter.oninput()

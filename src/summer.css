@@ -1,0 +1,298 @@
+.roomLinks {
+  display: flex;
+  gap: 6px;
+  margin-inline: auto 8px;
+}
+.roomLinks button {
+  background: #135866;
+  color: white;
+  border-radius: 18px;
+  font-weight: 800;
+  font-size: 12px;
+  min-height: 42px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+@media (max-width: 530px) {
+  dialog .bar:has(.roomLinks) strong {
+    font-size: 10px;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .roomLinks button {
+    padding: 6px 9px;
+  }
+  dialog .bar #close {
+    flex-shrink: 0;
+  }
+}
+#explorer #guide6 {
+  background: #ff632e;
+  color: white;
+  position: relative;
+}
+#explorer #guide6:after {
+  content: attr(title);
+  position: absolute;
+  white-space: nowrap;
+  background: #113c4d;
+  color: white;
+  border-radius: 18px;
+  font-size: 11px;
+  padding: 6px 10px;
+  bottom: 115%;
+  right: 0;
+  pointer-events: none;
+}
+#explorer.touch-town #guide6:after {
+  inset: auto auto auto 105%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#explorer.on-transit #guide6,
+#explorer.showing-film #guide6 {
+  display: none;
+}
+#travelGuide {
+  box-sizing: border-box;
+  width: min(490px, 94vw);
+  padding: 22px;
+  border: 0;
+  border-radius: 25px;
+  background:
+    repeating-linear-gradient(0deg, #1384850c 0 1px, transparent 1px 24px),
+    #fff8e8;
+  color: #12354a;
+  max-height: 90svh;
+  overflow: auto;
+  touch-action: pan-y;
+}
+#travelGuide .guideHead {
+  display: flex;
+  align-items: center;
+  position: static;
+  padding: 0;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+#travelGuide small {
+  margin-inline-end: auto;
+  font: bold 13px monospace;
+  letter-spacing: 0.16em;
+  color: #b74725;
+}
+#travelGuide h2 {
+  font-size: clamp(25px, 5vw, 35px);
+  margin: 8px 0 20px;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+#travelGuide button {
+  font-size: 14px;
+  line-height: 1.2;
+  font-family: inherit;
+  font-weight: 800;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  border-radius: 16px;
+  background: #e4ebdf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 8px;
+  touch-action: manipulation;
+}
+#travelGuide .guideHead button {
+  font-size: 21px;
+  border-radius: 50%;
+}
+.guideList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+#travelGuide .guideList button {
+  padding: 14px 10px;
+  min-height: 72px;
+  flex-direction: column;
+  border: 1px solid #23475c23;
+  box-shadow: 0 3px 0 #12354a20;
+}
+.guideList svg {
+  color: #176968;
+  width: 26px;
+  height: 26px;
+}
+#travelGuide button:hover,
+#travelGuide button[aria-pressed='true'] {
+  background: #ffbc63;
+}
+#travelGuide button:disabled {
+  opacity: 0.55;
+}
+.guideList p {
+  grid-column: 1/-1;
+  line-height: 1.55;
+  font-weight: 600;
+  font-size: 15px;
+}
+.stamps6 div {
+  border: 2px dashed #aaa9a0;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #716d63;
+}
+.stamps6 .inked {
+  color: #096969;
+  border: 3px double;
+  transform: rotate(-2deg);
+  background: #45c6a31c;
+}
+.stamps6 .inked:nth-child(even) {
+  color: #b14318;
+  transform: rotate(2deg);
+}
+.stamps6 b {
+  display: block;
+  font: 900 18px monospace;
+}
+#explorer.inside6 > :not(canvas, #summerView) {
+  display: none !important;
+}
+#summerView {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  isolation: isolate;
+}
+#summerView .lens6 {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  z-index: -1;
+}
+.top6,
+.tools6 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  pointer-events: none;
+}
+.top6 {
+  top: max(10px, env(safe-area-inset-top));
+}
+.tools6 {
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+#explorer #summerView button,
+#explorer #chat6 {
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+#explorer .tools6 button:last-child,
+#explorer #chat6 {
+  background: #105569;
+  color: white;
+}
+#explorer #chat6 {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+#explorer #chat6[hidden] {
+  display: none;
+}
+#summerView .caption6 {
+  font-weight: 800;
+  text-align: center;
+  background: #102f43ed;
+  color: white;
+  padding: 9px 14px;
+  border-radius: 14px;
+  max-width: 95%;
+  font-size: 14px;
+}
+.tools6 .caption6 {
+  flex-basis: 100%;
+  max-width: 440px !important;
+}
+#summerView form {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  background: #fff6df;
+  color: #193749;
+  padding: 22px;
+  box-shadow: 0 18px 38px #11263888;
+  border-radius: 18px;
+  display: grid;
+  gap: 10px;
+  width: min(410px, 92vw);
+  max-height: 88svh;
+  overflow: auto;
+}
+#summerView textarea {
+  font: inherit;
+  min-height: 95px;
+  max-width: 100%;
+  padding: 10px;
+  background: white;
+  border: 1px solid #798984;
+}
+#summerView form.sealed textarea {
+  animation: fold6 0.65s forwards;
+}
+@keyframes fold6 {
+  to {
+    transform: perspective(450px) rotateX(-90deg);
+    opacity: 0;
+  }
+}
+@media (max-height: 490px) {
+  #explorer.touch-town #guide6:after {
+    display: none;
+  }
+  #travelGuide .guideList button {
+    min-height: 54px;
+    flex-direction: row;
+  }
+  .top6 {
+    top: 6px;
+  }
+  .tools6 {
+    bottom: 6px;
+  }
+}
+@media (max-width: 480px) {
+  #explorer #summerView button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  #travelGuide {
+    padding: 16px;
+  }
+  .guideList {
+    gap: 7px;
+  }
+}

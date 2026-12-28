@@ -87,7 +87,7 @@ export function createLife(scene, colliders, panes, lamps) {
   const cube = new T.BoxGeometry()
   const box = batch(cube, 640)
   const bulb = batch(cube, 144, bright)
-  const gem = batch(new T.IcosahedronGeometry(), 320)
+  const gem = batch(new T.IcosahedronGeometry(), 448)
   const tube = batch(new T.CylinderGeometry(1, 1, 1, 10), 160)
   const twoSided = new T.MeshLambertMaterial({ side: T.DoubleSide })
   const sailGeo = new T.BufferGeometry().setAttribute(
@@ -122,10 +122,34 @@ export function createLife(scene, colliders, panes, lamps) {
   // The headlands and outer bay leave the full slalom free for competitors.
   const boats = [
     { x: 17.6, z: 26.6, rx: 3.3, rz: 2.25, turn: 0.14, phase: 1.6, paint: red },
-    { x: 18.8, z: -27, rx: 4.1, rz: 2.44, turn: -0.13, phase: 0.9, paint: blue },
+    {
+      x: 18.8,
+      z: -27,
+      rx: 4.1,
+      rz: 2.44,
+      turn: -0.13,
+      phase: 0.9,
+      paint: blue,
+    },
     { x: 32.6, z: 5.8, rx: 2.4, rz: 8.5, turn: 0.1, phase: -2.2, paint: gold },
-    { x: 36.1, z: -13.4, rx: 2.8, rz: 4.1, turn: -0.12, phase: 1.2, paint: red },
-    { x: -39.9, z: 2.2, rx: 2.1, rz: 7.2, turn: 0.1, phase: 2.1, paint: turquoise },
+    {
+      x: 36.1,
+      z: -13.4,
+      rx: 2.8,
+      rz: 4.1,
+      turn: -0.12,
+      phase: 1.2,
+      paint: red,
+    },
+    {
+      x: -39.9,
+      z: 2.2,
+      rx: 2.1,
+      rz: 7.2,
+      turn: 0.1,
+      phase: 2.1,
+      paint: turquoise,
+    },
   ]
   function harbor(t) {
     for (const [i, boat] of boats.entries()) {
@@ -141,9 +165,15 @@ export function createLife(scene, colliders, panes, lamps) {
         for (let j = 0; j < 3; j++) {
           const f = (t * 0.9 + j / 3) % 1
           wake(
-            side * (0.36 + f * 0.68), 0, -1.27 - f * 1.88,
-            0.09 * (1 - f), 1, (0.46 + f * 0.38) * sin(f * PI),
-            j % 2 ? 0x74e8e3 : 0xa6efef, 0, -side * 0.36,
+            side * (0.36 + f * 0.68),
+            0,
+            -1.27 - f * 1.88,
+            0.09 * (1 - f),
+            1,
+            (0.46 + f * 0.38) * sin(f * PI),
+            j % 2 ? 0x74e8e3 : 0xa6efef,
+            0,
+            -side * 0.36,
           )
         }
       }
@@ -158,15 +188,61 @@ export function createLife(scene, colliders, panes, lamps) {
       hull(0, 0, 0, 1, 1, 1, boat.paint)
       box(0, 0.353, -0.32, 1.14, 0.055, 1.76, sand)
       for (const side of [-1, 1])
-        box(side * 0.658, 0.367, -0.38, 0.077, 0.068, 1.89, white, 0, -side * 0.021)
+        box(
+          side * 0.658,
+          0.367,
+          -0.38,
+          0.077,
+          0.068,
+          1.89,
+          white,
+          0,
+          -side * 0.021,
+        )
       if (i === 0 || i === 3) {
         box(0, 0.66, 0.56, 0.81, 0.55, 0.77, white)
         box(0, 0.77, 0.57, 0.822, 0.21, 0.8, navy)
         box(0, 0.966, 0.56, 0.87, 0.13, 0.82, boat.paint)
         tube(0.3, 1.17, 0.36, 0.048, 0.45, 0.048, navy)
         for (const side of [-1, 1]) {
-          box(side * 0.27, 0.51, -0.68, 0.38, 0.26, 0.43, side > 0 ? gold : blue)
+          box(
+            side * 0.27,
+            0.51,
+            -0.68,
+            0.38,
+            0.26,
+            0.43,
+            side > 0 ? gold : blue,
+          )
           tube(side * 0.66, 0.31, -0.49, 0.11, 0.24, 0.11, black)
+        }
+        if (i === 0) {
+          // Haul the net from the stern. Inherit the roll of the hull.
+          const haul = pulse(t % 5, 2.4, 3.2, 4.8)
+          root.multiply(local.makeTranslation(0, 0.4, -1.09))
+          root.multiply(local.makeRotationY(PI))
+          root.scale(scale.setScalar(0.8))
+          neighbor(blue, 0xba7047, 0.35 + haul * 0.65, 0, true)
+          const y = -0.44 + haul * 0.84
+          for (const side of [-1, 1]) {
+            const hand = 0.67 + haul * 0.6
+            const length = hand - y
+            box(
+              0.26 * side,
+              (hand + y) / 2,
+              0.71,
+              0.023,
+              hypot(0.54, length),
+              0.023,
+              sand,
+              -Math.atan2(0.54, length),
+            )
+          }
+          for (let j = 0; j < 4; j++) {
+            const r = 0.32 - j * 0.043
+            tube(0, y - j * 0.12, 0.98, r, 0.035, r, turquoise)
+          }
+          gem(0, y - 0.17, 0.98, 0.29, 0.103, 0.091, white)
         }
       } else {
         const breeze = 0.18 * sin(t * 1.4 + i) + 0.16
@@ -322,9 +398,9 @@ export function createLife(scene, colliders, panes, lamps) {
       lift = pulse(sip, 0.59, 1.05, 1.64)
     const tilt = pulse(sip, 0.77, 0.93, 1.19)
     anchor(
-        -16.75 + 0.075 * lift,
+      -16.75 + 0.075 * lift,
       1.014 + 0.37 * lift,
-        15.77 + 0.64 * lift,
+      15.77 + 0.64 * lift,
       0,
       0.67 * tilt,
     )
@@ -396,6 +472,163 @@ export function createLife(scene, colliders, panes, lamps) {
         -0.23,
       )
   }
+  // Small vignettes reuse the pedestrian geometry and its existing draw calls.
+  // Hands lift from the waist to eye level, knees fold on café chairs.
+  function neighbor(top, skin, lift, kick = 0, hat = false, seated = false) {
+    const h = seated ? -0.04 : 0
+    gem(0, 0.82 + h, 0, 0.324, 0.393, 0.222, top)
+    gem(0, 1.303 + h, 0, 0.289, 0.316, 0.287, skin)
+    gem(0, 1.451 + h, -0.04, 0.31, 0.205, 0.292, navy)
+    if (hat) {
+      tube(0, 1.532 + h, 0, 0.4, 0.044, 0.4, sand)
+      tube(0, 1.61 + h, 0, 0.27, 0.13, 0.27, gold)
+    }
+    for (const s of [-1, 1]) {
+      const swing = s === 1 ? kick : 0
+      box(0.103 * s, 1.31 + h, 0.25, 0.043, 0.068, 0.04, black)
+      const angle = seated ? PI / 2 : swing
+      gem(
+        0.129 * s,
+        0.534 - 0.19 * cos(angle) + h,
+        0.18 * sin(angle),
+        0.115,
+        0.237,
+        0.12,
+        navy,
+        -angle,
+      )
+      gem(
+        0.129 * s,
+        seated ? 0.24 : 0.12 + 0.31 * (1 - cos(swing)),
+        0.036 + 0.36 * sin(angle),
+        0.125,
+        seated ? 0.23 : 0.115,
+        0.16,
+        seated ? navy : white,
+      )
+      gem(0.298 * s, 0.926 + h, 0.063, 0.111, 0.185, 0.13, top, -0.58)
+      const reach = 1 + lift * 1.47
+      gem(
+        0.282 * s,
+        0.896 + h - 0.165 * cos(reach),
+        0.134 + 0.165 * sin(reach),
+        0.09,
+        0.241,
+        0.1,
+        skin,
+        -reach,
+      )
+      gem(
+        0.256 * s,
+        0.896 + h - 0.34 * cos(reach),
+        0.134 + 0.34 * sin(reach),
+        0.088,
+        0.1,
+        0.096,
+        skin,
+      )
+    }
+  }
+
+  let shutters = 0
+  function neighbors(t, dt) {
+    // At dusk the keeper pulls down the striped workshop shutters.
+    shutters = T.MathUtils.damp(shutters, Number(night), 2.8, dt)
+    anchor(-17, 0, 1.076)
+    for (let i = 0; i < 8; i++) {
+      const height = 0.014 + 0.12 * shutters
+      box(
+        0,
+        2.547 - height * (i + 0.5),
+        0,
+        4.15,
+        height,
+        0.045,
+        i % 2 ? blue : navy,
+      )
+    }
+    box(
+      0,
+      2.54 - 8 * (0.014 + 0.12 * shutters),
+      0.015,
+      4.16,
+      0.072,
+      0.061,
+      gold,
+    )
+    if (shutters < 0.999) {
+      anchor(-18.23, 0, 1.62, PI * shutters + 0.23 * sin(t * 1.61))
+      neighbor(turquoise, 0x975c3e, 0.35 + 0.26 * sin(t * 3) + shutters * 0.4)
+      box(0, 0.804, 0.196, 0.358, 0.533, 0.045, sand)
+    }
+
+    // A conversation on the terrace. The empty table stays free for Amin.
+    for (const side of [-1, 1]) {
+      const talk = Math.max(0, side * sin(t * 1.32))
+      anchor(
+        -20.72 + side * 0.25,
+        0.01,
+        15.77 + side * 0.91,
+        side > 0 ? PI + 0.2 : 0.2,
+        0,
+        talk * 0.09,
+      )
+      neighbor(
+        side > 0 ? blue : red,
+        side > 0 ? 0xecaa74 : 0x995334,
+        talk * 0.63,
+        false,
+        false,
+        true,
+      )
+      if (talk > 0.45) {
+        for (let i = -1; i <= 1; i++) {
+          const r = 0.088 * ease(0.45, 0.86, talk)
+          gem(i * 0.16, 1.84 + 0.06 * sin(t * 9 + i), 0, r, r, r, white)
+        }
+      }
+    }
+
+    const shoot = pulse(t % 6, 1.22, 2.66, 3.48)
+    anchor(-16.63, 0.01, -19.63, 2.74 + 0.18 * cos(t), 0, -0.054 * shoot)
+    neighbor(gold, 0xcf8051, shoot, 0, true)
+    const y = 0.82 + 0.469 * shoot
+    box(0, y, 0.421, 0.439, 0.276, 0.167, navy)
+    tube(0, y, 0.549, 0.105, 0.133, 0.105, black, PI / 2)
+    tube(0, y, 0.619, 0.08, 0.015, 0.08, turquoise, PI / 2)
+    if (t % 6 > 1.72 && t % 6 < 1.86)
+      bulb(0.14, y + 0.11, 0.515, 0.156, 0.103, 0.1, white)
+
+    // Children exchange passes until the visitor takes possession.
+    if (!night) {
+      const ball = balls[1]
+      for (const side of [-1, 1]) {
+        const x = 9.95 + side * 0.36,
+          z = -1.21 + side * 1.86
+        const dx = ball.x - x,
+          dz = ball.z - z
+        const near = hypot(dx, dz) < 0.77
+        if (near && ball.y < 0.61 && ball.vy < 0.3 && ball.vz * side >= 0) {
+          const targetX = 9.95 - side * 0.36
+          ball.vx = (targetX - ball.x) * 1.44
+          ball.vz = -side * 4.38
+          ball.vy = 3.31
+          ball.angle = Math.atan2(ball.vx, ball.vz)
+          action('pass' + side, t)
+        }
+        const kick = pulse(age('pass' + side, t), 0.12, 0.18, 0.47)
+        anchor(x, 0.011, z, Math.atan2(dx, dz))
+        root.scale(scale.setScalar(0.71))
+        neighbor(
+          side > 0 ? red : blue,
+          side > 0 ? 0xbd7544 : 0xedb082,
+          0.23,
+          1.21 * kick,
+        )
+      }
+    }
+  }
+
   // A single continuous one-way street. Cars yield at the player's position
   // and queue at a safe distance from the car ahead.
   const lane = circuit(-24, -6.8, -1.6, 21.5, 1.45)
@@ -410,6 +643,11 @@ export function createLife(scene, colliders, panes, lamps) {
       const distance =
         (next.distance - car.distance + lane.length) % lane.length
       let limit = ease(3, 5, distance)
+      for (const crossing of crossings) {
+        const ahead = (crossing.z - car.z) * cos(car.heading)
+        if (crossing.active && abs(crossing.x - car.x) < 0.15 && ahead > 0)
+          limit = Math.min(limit, ease(2.05, 4.18, ahead))
+      }
       if (player) {
         const x = player.x - car.x,
           z = player.z - car.z
@@ -518,7 +756,8 @@ export function createLife(scene, colliders, panes, lamps) {
     const path = walks[i]
     for (let j = 0; j < count; j++) {
       const id = people.length,
-        distance = (path.length * (j + [0.21, 0.33, 0.79, 0.41, 0.48][i])) / count
+        distance =
+          (path.length * (j + [0.21, 0.33, 0.79, 0.41, 0.48][i])) / count
       people.push(
         path.position(distance, {
           id,
@@ -535,14 +774,68 @@ export function createLife(scene, colliders, panes, lamps) {
       )
     }
   }
+  // Wait for a gap before stepping out. Once a crossing starts, traffic
+  // holds at the striped line even if the player pauses the pedestrian.
+  const crossings = [
+    { x: -24, z: 3.3, wait: 1 },
+    { x: -1.6, z: 3.3, wait: 4 },
+  ]
+  for (const crossing of crossings) {
+    crossing.active = false
+    crossing.side = -1
+    const path = {
+      position(d, p) {
+        const u = Math.min(1, d / 4.44)
+        p.x = crossing.x + crossing.side * (0.5 - u) * 4.44
+        p.z = crossing.z
+        p.heading = (-crossing.side * PI) / 2
+      },
+    }
+    const id = people.length
+    const walker = {
+      id,
+      path,
+      distance: 0,
+      phase: 0,
+      direction: 1,
+      speed: 1.41,
+      skin: 0xab643b,
+      top: tops[id % tops.length],
+      greeting: 0,
+      crossing,
+    }
+    path.position(0, walker)
+    people.push(walker)
+  }
+  function cross(p, dt) {
+    const c = p.crossing
+    anchor(c.x, 0.013, c.z)
+    for (let i = -3; i <= 3; i++)
+      box(i * 0.398, 0, 0, 0.232, 0.013, 1.18, white)
+    if (c.active && p.distance >= 4.44) {
+      c.side *= -1
+      c.wait = 5.3
+      c.active = false
+      p.distance = 0
+    }
+    c.wait -= dt
+    if (!c.active && c.wait <= 0)
+      c.active = !cars.some(
+        (car) => abs(car.x - c.x) < 0.6 && abs(car.z - c.z) < 2.52,
+      )
+    return c.active
+  }
   function pedestrians(t, dt, player) {
     for (const p of people) {
       const { id, path, skin, top, direction } = p
-      const playerDist = player ? hypot(p.x - player.x, p.z - player.z) : Infinity
+      const playerDist = player
+        ? hypot(p.x - player.x, p.z - player.z)
+        : Infinity
       const near = playerDist < (p.greeting > 0.5 ? 1.98 : 1.56)
       const response = 1 - Math.exp(-dt * 8)
       p.greeting += (Number(near) - p.greeting) * response
-      const step = dt * p.speed * (1 - p.greeting)
+      const moving = !p.crossing || cross(p, dt)
+      const step = moving ? dt * p.speed * (1 - p.greeting) : 0
       p.distance += direction * step
       p.phase += step * 6.5
       path.position(p.distance, p)
@@ -552,7 +845,7 @@ export function createLife(scene, colliders, panes, lamps) {
       p.facing ??= heading
       const turn = heading - p.facing
       p.facing += Math.atan2(sin(turn), cos(turn)) * response
-      const swing = sin(p.phase) * (1 - p.greeting),
+      const swing = moving ? sin(p.phase) * (1 - p.greeting) : 0,
         bob = 0.04 * abs(swing)
       anchor(p.x, 0.035 + bob, p.z, p.facing)
       const size = id % 4 === 0 ? 0.82 : 0.94
@@ -577,8 +870,16 @@ export function createLife(scene, colliders, panes, lamps) {
         gem(0.305 * k, 0.904, 0, 0.104, 0.181, 0.121, top)
         if (wave > 0.002) {
           gem(
-            0.329 + 0.157 * wave, 0.698 + 0.292 * wave, 0.081 * wave - 0.127 * u,
-            0.085, 0.219 + 0.028 * wave, 0.091, skin, 0.58 * u, 0, -0.82 * wave,
+            0.329 + 0.157 * wave,
+            0.698 + 0.292 * wave,
+            0.081 * wave - 0.127 * u,
+            0.085,
+            0.219 + 0.028 * wave,
+            0.091,
+            skin,
+            0.58 * u,
+            0,
+            -0.82 * wave,
           )
           gem(
             0.33 + (0.3 + 0.054 * sin(t * 9)) * wave,
@@ -693,7 +994,7 @@ export function createLife(scene, colliders, panes, lamps) {
   // restitution against solid props. Separate zones keep them out of traffic.
   const balls = [
     [10.61, 10.86],
-    [9.41, -1.21],
+    [9.72, -2.53],
     [10.05, 16.12],
     [9.12, -26.4],
   ].map(([x, z], i) => ({
@@ -776,6 +1077,7 @@ export function createLife(scene, colliders, panes, lamps) {
     stations(t)
     traffic(dt, player)
     pedestrians(t, dt, player)
+    neighbors(t, dt)
     flock(t, player)
     beach(t, player, dt)
     harbor(t)

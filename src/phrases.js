@@ -1,5 +1,6 @@
 import { museumPhrases } from './museumPhrases.js'
 export const phrases = [
+  ['Quick portfolio ↗','Portfolio express ↗','ملف سريع ↗'],
   ...museumPhrases,
   ['Amin Ben Cheikh', 'Amin Ben Cheikh', 'أمين بن الشيخ'],
   ['Amin Ben', 'Amin Ben', 'أمين بن'],

@@ -1,0 +1,602 @@
+dialog:is([data-section='aminos'], [data-section='quick']) {
+  --panel: #fff9ec;
+  --ink: #122e42;
+  --line: #173a5429;
+  --muted: #466276;
+  color: var(--ink);
+  background: var(--panel);
+  width: min(94vw, 940px);
+  max-height: 94dvh;
+}
+dialog:is([data-section='aminos'], [data-section='quick']) > .bar:first-child {
+  background: #112e40;
+  color: #fff9ed;
+  padding: 4px 12px 4px 22px;
+}
+dialog[data-section='aminos'] .bar strong {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.3;
+}
+dialog[data-section='aminos'] .bar strong span {
+  font-weight: 600;
+  opacity: 0.85;
+}
+dialog:is([data-section='aminos'], [data-section='quick']) #close {
+  background: #ffffff14;
+  color: white;
+  border: none;
+  width: 44px;
+  height: 44px;
+}
+dialog:is([data-section='aminos'], [data-section='quick']) article {
+  padding: 0;
+}
+dialog:is([data-section='aminos'], [data-section='quick']) #heading {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#aminos {
+  line-height: 1.45;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+#aminos p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 12px 0;
+}
+#aminos h3 {
+  font-size: clamp(21px, 3.2vw, 34px);
+  line-height: 1.2;
+  margin: 8px 0 14px;
+  letter-spacing: -0.035em;
+}
+#aminos h4 {
+  font-size: 18px;
+  margin: 22px 0 10px;
+}
+#aminos small {
+  font-size: 12px;
+  color: #345c69;
+  letter-spacing: 0.03em;
+}
+#aminos :is(button, a) {
+  min-height: 44px;
+  min-width: 44px;
+  gap: 8px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+#aminos [hidden] {
+  display: none !important;
+}
+#aminos button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#aminos .osBody :is(button, a),
+#aminos .osRow :is(button, a) {
+  background: #e1ede9;
+  border-radius: 12px;
+  padding: 9px 13px;
+  font-size: 13px;
+  color: #11334d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  max-width: 100%;
+}
+#aminos .osBody button[aria-pressed='true'],
+#aminos .osRow .osPrimary {
+  background: #123b4c;
+  color: #fff;
+}
+#aminos .osBody :is(button, a):hover,
+#aminos .osRow :is(button, a):hover {
+  background: #ffcd83;
+  color: #193847;
+}
+#aminos svg:not(.osSea) {
+  flex: none;
+}
+.osRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0 16px;
+}
+dialog[data-section='quick'] {
+  width: min(94vw, 810px);
+}
+dialog[data-section='quick'] #aminos {
+  padding: clamp(16px, 3vw, 34px);
+}
+.osBio {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.osBio p {
+  max-width: 59ch;
+}
+#aminos .osBio h3 {
+  font-size: clamp(29px, 5vw, 54px);
+  margin-bottom: 5px;
+}
+.osHighlights {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+#aminos .osHighlights button {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 5px;
+}
+#aminos .osHighlights img {
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  object-position: top;
+  margin: 0 0 4px;
+}
+.osHighlights span {
+  font-size: 12px;
+  color: var(--muted);
+}
+dialog[data-section='aminos'] {
+  overflow: hidden;
+  background: #112e40;
+}
+dialog[data-section='aminos'] #aminos {
+  height: min(635px, calc(94dvh - 54px));
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+.osSea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.osIcons {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 108px;
+  gap: 4px;
+  width: fit-content;
+  height: calc(100% - 88px);
+  padding: 14px 12px;
+  overflow: auto;
+}
+#aminos .osIcons button {
+  flex-direction: column;
+  font-size: 13px;
+  font-weight: 800;
+  color: white;
+  gap: 5px;
+  text-shadow:
+    0 1px 3px #142f44,
+    0 1px 9px #142f44;
+}
+.osIcons button span {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#ffffff4a, transparent), var(--tile);
+  box-shadow:
+    inset 0 1px 2px #fff7,
+    0 5px 12px #0726373b;
+  color: #173449;
+}
+.osIcons [data-app='terminal'] span {
+  color: white;
+}
+.osIcons button:hover {
+  transform: translateY(-3px);
+}
+#aminos .osIcons svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.8;
+}
+.osDock {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  border-radius: 22px;
+  background: #fff9eced;
+  border: 1px solid #fff7;
+  padding: 6px;
+  box-shadow: 0 6px 24px #122e423b;
+}
+#aminos .osDock button {
+  border-radius: 15px;
+}
+#aminos .osDock button:hover {
+  background: #f5d494;
+  color: #123b4c;
+}
+.osWindow {
+  width: 72%;
+  height: calc(100% - 108px);
+  position: absolute;
+  left: 22%;
+  top: 14px;
+  background: #fff9ec;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px #06162955;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  z-index: 1;
+}
+.osWindow.osFull {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.osTitle {
+  display: flex;
+  align-items: center;
+  background: #e7efe9;
+  border-bottom: 1px solid #18374b20;
+  flex-shrink: 0;
+  gap: 6px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  padding: 3px;
+}
+.osTitle strong {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.osBody {
+  padding: clamp(14px, 2vw, 24px);
+  overscroll-behavior: contain;
+  overflow: auto;
+  flex: 1;
+  outline: none;
+}
+.osFiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#aminos .osFiles button {
+  text-align: start;
+  justify-content: flex-start;
+  min-height: 60px;
+}
+#aminos .osFiles svg {
+  color: #a64326;
+}
+#aminos .osBody img,
+#aminos video {
+  width: 100%;
+  max-height: 45dvh;
+  object-fit: contain;
+  display: block;
+  margin: 8px 0;
+  border-radius: 12px;
+  background: #102d3d;
+}
+#aminos .osBody[data-app='terminal'] {
+  background: #0e2434;
+  color: #a1f7c6;
+  font: 14px/1.6 monospace;
+}
+#aminos pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+#aminos form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#aminos form input {
+  min-width: 64px;
+  flex: 1;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: white;
+  border-radius: 0;
+  font: 16px monospace;
+  padding: 10px 2px;
+}
+#aminos .osSim {
+  padding: 18px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #d8ecea, #f5e8ce);
+}
+#aminos .osSim .osRow:not(.osFloors) button:not(.osPrimary) {
+  background: #fffaf0;
+}
+.osBoard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  max-width: 205px;
+  margin: auto;
+}
+#aminos .osBoard button {
+  aspect-ratio: 1;
+  background: #1f4756;
+  color: white;
+  font-size: 23px;
+}
+.osMap {
+  background:
+    linear-gradient(132deg, transparent 61%, #ffe0ac 61% 65%, #2f91ac 65%),
+    repeating-linear-gradient(25deg, #95bd99 0 23px, #eef1d9 23px 29px), #ebd996;
+  height: 176px;
+  border-radius: 10px;
+  position: relative;
+}
+#aminos .osMap button {
+  position: absolute;
+  border-radius: 50% 50% 50% 4px;
+  top: 10%;
+  left: 10%;
+}
+#aminos .osMap button:nth-child(2) {
+  top: 50%;
+  left: 35%;
+}
+#aminos .osMap button:nth-child(3) {
+  left: 62%;
+}
+#aminos .osFloors {
+  display: grid;
+  max-width: 260px;
+  margin: 25px auto;
+  transform: skewY(-6deg);
+  gap: 4px;
+}
+#aminos .osFloors button {
+  border-radius: 4px;
+  box-shadow:
+    inset 0 -5px #b3c3bb,
+    10px 4px #3e6d78;
+  min-height: 56px;
+}
+#aminos .osFloors button:hover {
+  transform: translateX(-8px);
+}
+.osGlobe {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.osGlobe div {
+  position: relative;
+  width: min(210px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    repeating-linear-gradient(90deg, #ffffff3b 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(0deg, #ffffff3b 0 1px, transparent 1px 32px),
+    #148497;
+  box-shadow: inset -20px -10px 44px #082c4eaa;
+}
+#aminos .osGlobe button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 52% 34% 62% 25%;
+  background: #f8d387;
+  color: #123148;
+}
+#aminos .osGlobe button[aria-pressed='true'] {
+  background: #133850;
+  color: white;
+}
+.osGlobe input {
+  width: 80%;
+  height: 44px;
+  accent-color: #173449;
+}
+@media (max-width: 700px), (max-height: 560px) {
+  dialog[data-section='aminos'] {
+    max-width: 100vw;
+    width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  dialog[data-section='aminos'] #aminos {
+    height: calc(100dvh - 54px);
+  }
+  #aminos .osWindow {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none !important;
+    border-radius: 0;
+  }
+  #aminos [data-max] {
+    display: none;
+  }
+  .osIcons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-auto-flow: row;
+    align-content: start;
+    width: 100%;
+    gap: 16px 4px;
+  }
+  .osTitle {
+    cursor: default;
+  }
+  .osHighlights,
+  .osFiles {
+    grid-template-columns: 1fr;
+  }
+  #aminos .osBody :is(button, a) {
+    font-size: 14px;
+  }
+  #aminos .osSim {
+    padding: 12px;
+  }
+}
+@media (max-height: 560px) and (min-width: 500px) {
+  .osIcons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: 100%;
+    width: calc(100% - 76px);
+    padding: 10px;
+  }
+  .osDock {
+    flex-direction: column;
+    left: auto;
+    inset-inline-end: 8px;
+    transform: translateY(-50%);
+    top: 50%;
+    bottom: auto;
+    max-height: 100%;
+    overflow: auto;
+  }
+  .osFiles,
+  .osHighlights {
+    grid-template-columns: 1fr 1fr;
+  }
+  #aminos .osBody img,
+  #aminos video {
+    max-height: 66dvh;
+  }
+}
+.osWeek {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  font-size: 12px;
+  text-align: center;
+}
+.osWeek span {
+  padding-block: 12px;
+}
+.osWeek span:first-child {
+  color: white;
+  background: #175163;
+  border-radius: 10px;
+}
+.osPitch {
+  padding: 18px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  font-weight: 800;
+  margin-bottom: 15px;
+  border-radius: 14px;
+  color: white;
+  background:
+    radial-gradient(
+      circle at 80%,
+      transparent 38px,
+      #fff4 39px 41px,
+      transparent 42px
+    ),
+    repeating-linear-gradient(90deg, #116655 0 44px, #125944 44px 88px);
+}
+.osPitch span {
+  flex: none;
+  width: 70px;
+  height: 65px;
+  display: grid;
+  place-items: center;
+  color: #173748;
+  font-size: 23px;
+  clip-path: polygon(
+    0 14%,
+    36% 0%,
+    43% 12%,
+    57% 12%,
+    64% 0%,
+    100% 14%,
+    89% 39%,
+    78% 35%,
+    78% 100%,
+    22% 100%,
+    22% 35%,
+    11% 39%
+  );
+  background: linear-gradient(#f29066 20%, #fff7d7 20% 87%, #f29066 87%);
+}
+#aminos .osMap button::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  width: 38px;
+  height: 20px;
+  left: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #fcede0 0 6px,
+    #2c7287 6px 11px,
+    #fcede0 11px 16px
+  );
+  border-block: 4px solid #fcede0;
+  transform: skewY(-10deg);
+  box-shadow:
+    inset 0 -6px 0 #ad715b35,
+    7px 3px #ba917c,
+    0 5px 10px #36596950;
+}
+#aminos .osMap button[aria-pressed='true']::after {
+  border-top-color: #e87245;
+}
+#aminos .osSim .osFloors button {
+  background:
+    repeating-linear-gradient(90deg, #f7eacf 0 16px, #194052 16px 23px) bottom
+      left/100% 14px no-repeat,
+    #fff9ec;
+  padding-bottom: 19px;
+}
+#aminos .osSim .osFloors button:first-child {
+  background:
+    repeating-linear-gradient(90deg, #fae5d4 0 16px, #c6513b 16px 30px) top
+      left/100% 13px no-repeat,
+    #fff9ec;
+  padding-block: 20px 9px;
+}
+html[data-motion='full'] #aminos .osWindow:not([hidden]) {
+  animation: osIn 0.2s ease-out;
+}
+@keyframes osIn {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}

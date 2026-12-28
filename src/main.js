@@ -1,7 +1,10 @@
 import './locale.js'
+import { osPages, mountOS } from './aminos.js'
+import { L, rooms, collect } from './passport.js'
 import { reduced, setMotion, motionChoice } from './motion.js'
 import '@fontsource-variable/manrope'
 import './style.css'
+import './summer.css'
 import {
   createElement,
   MapPin,
@@ -49,6 +52,7 @@ setInterval(clock, 10000)
 
 const dialog = $('dialog')
 const pages = {
+  ...osPages,
   ...specials,
   ...sections,
   help: [
@@ -105,7 +109,13 @@ async function travel() {
       import('./explore.js'),
       new Promise((r) => setTimeout(r, reduced ? 0 : 470)),
     ])
-    explorer ??= mod.createExplorer({ show, exit: leave, play })
+    explorer ??= mod.createExplorer({
+      show,
+      exit: leave,
+      play,
+      audio: () => (sound ? ctx : null),
+      localMusic,
+    })
     explorer.enter()
     scene?.sleep(true)
     inTown = true
@@ -139,11 +149,20 @@ function openPage(name) {
     scene?.reset()
     return
   }
-  if (dialog.open || !scene || reduced || name === 'help') return show(name)
+  if (
+    dialog.open ||
+    !scene ||
+    reduced ||
+    name === 'help' ||
+    name in osPages ||
+    inTown
+  )
+    return show(name)
   scene.focus(name)
   pending = setTimeout(() => show(name), 420)
 }
 dialog.addEventListener('close', () => {
+  if (dialog.open) return
   $('article').replaceChildren()
   if (!inTown && !transition && !dialog.open) {
     scene?.sleep(false)
@@ -155,6 +174,26 @@ function show(name, data = pages[name]) {
   stamp(name)
   const [tag, title, body] = data
   $('.bar strong').textContent = tag
+  dialog.querySelector('.roomLinks')?.remove()
+  if (rooms()[name] || name === 'help' || name === 'arcade') {
+    const links = document.createElement('div')
+    links.className = 'roomLinks'
+    $('#close').before(links)
+    if (name === 'work' || name === 'help')
+      links.innerHTML = '<button data-page="aminos">AminOS</button>'
+    const enter = document.createElement('button')
+    enter.textContent =
+      name === 'arcade'
+        ? L('Games', 'Jeux', 'ألعاب')
+        : L('Enter 3D', 'Visite 3D', 'جولة 3D')
+    links.append(enter)
+    enter.hidden = !!explorer?.inside()
+    enter.onclick = async () => {
+      dialog.close()
+      if (!inTown) await travel()
+      if (inTown) explorer.visit(name === 'help' ? 'studio' : name)
+    }
+  }
   $('article').innerHTML = `<h2 id="heading">${title}</h2>${body}`
   if (name === 'help') {
     $('#motion').value = motionChoice()
@@ -175,16 +214,20 @@ function show(name, data = pages[name]) {
   scene?.sleep(true)
   dialog.showModal()
   enhanceSection(name)
+  if (name in osPages) mountOS(name)
   activate(name, show)
   if ($('#sipCoffee'))
     $('#sipCoffee').onclick = async () => {
       dialog.close()
+      explorer?.returnOutside()
       if (!inTown) await travel()
       explorer?.sip()
+      collect('coffee')
     }
   if ($('#playFootball'))
     $('#playFootball').onclick = async () => {
       dialog.close()
+      explorer?.returnOutside()
       if (!inTown) await travel()
       explorer?.challenge()
     }
@@ -225,6 +268,22 @@ window.addEventListener(
   { passive: true },
 )
 const soundtrack = new Audio()
+let musicPan, musicGain
+function localMusic(x, z) {
+  if (!musicPan) return
+  const distance = x === undefined ? Infinity : Math.hypot(x - 9.7, z + 26)
+  const amount = Math.max(0, 1 - distance / 17)
+  musicPan.pan.setTargetAtTime(
+    amount ? amount * Math.tanh((9.7 - x) / 4) : 0,
+    ctx.currentTime,
+    0.14,
+  )
+  musicGain.gain.setTargetAtTime(
+    x === undefined ? 1 : 0.74 + 0.65 * amount,
+    ctx.currentTime,
+    0.14,
+  )
+}
 soundtrack.preload = 'none'
 soundtrack.src = '/kelibia.mp3'
 soundtrack.loop = true
@@ -248,6 +307,15 @@ $('#sound').onclick = () => {
   if (window.AudioContext) {
     ctx ??= new AudioContext()
     ctx.resume().catch(() => {})
+    if (!musicPan && ctx.createStereoPanner) {
+      musicPan = ctx.createStereoPanner()
+      musicGain = ctx.createGain()
+      ctx
+        .createMediaElementSource(soundtrack)
+        .connect(musicPan)
+        .connect(musicGain)
+        .connect(ctx.destination)
+    }
   }
   sound = !sound
   $('#sound').setAttribute('aria-pressed', String(sound))
@@ -267,7 +335,8 @@ $('#light').onclick = () => {
   play(260)
 }
 function pick(name) {
-  if (['work', 'desk'].includes(name)) openPage('work')
+  if (name === 'aminos') openPage(name)
+  else if (['work', 'desk'].includes(name)) openPage('work')
   else if (['keyboard', 'shelf'].includes(name)) openPage('tools')
   else if (['clock', 'library', 'notebooks'].includes(name)) openPage('career')
   else if (['board', 'town'].includes(name)) openPage('town')
