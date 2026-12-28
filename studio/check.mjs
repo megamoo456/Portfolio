@@ -102,6 +102,22 @@ try {
   await page.mouse.wheel(0, 190)
   await page.waitForSelector('#explorer.visible')
   assert.equal(await page.locator('.dot').count(), 10)
+  // The old café spawn was 0.02 units inside the table collider.
+  for (const action of ['stepAway', 'readMenu', 'drink']) {
+    await page.keyboard.press('m')
+    await page.click('.place[data-stop="about"]')
+    await page.waitForSelector('#near:not([hidden])')
+    await page.keyboard.press('e')
+    await page.click('#' + action)
+    if (action !== 'stepAway') {
+      await page.waitForSelector('#sipCoffee')
+      await page.keyboard.press('Escape')
+    }
+    const start = await page.locator('#you').evaluate(el => parseFloat(el.style.top))
+    await page.keyboard.down('s')
+    await page.waitForFunction(y => parseFloat(document.querySelector('#you').style.top) > y + .45, start, { timeout: 5000 })
+    await page.keyboard.up('s')
+  }
   for (const [stop, title] of [
     ['career', 'Professional experience'],
     ['tools', 'Tools of the trade'],

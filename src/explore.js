@@ -220,12 +220,16 @@ export function createExplorer({ show, exit, play }) {
   function go(stop, open = false, sip = false) {
     if (run || playing) return
     nearest = null
+    $('#cafeTable').hidden = true
     $('#near').hidden = true
     mapToggle(false)
     const [id, , x, z] = stop
     const from = pos.clone()
     arrive(x, z)
-    if (id === 'about') pos.set(-16.58, 0, 16.83)
+    // Reserve space for the player's radius outside the café table.
+    // Keep arrive's safe spawn if the street layout changes.
+    if (id === 'about' && free(x + 0.54, z + 1.24))
+      pos.set(x + 0.54, 0, z + 1.24)
     if (id === 'contact') pos.set(4.58, 0, 17.75)
     const end = pos.clone()
     const begin =
@@ -671,6 +675,8 @@ export function createExplorer({ show, exit, play }) {
     leave() {
       if (playing) leavePitch()
       el.classList.remove('cinematic')
+      flight = null
+      $('#cafeTable').hidden = true
       enabled = false
       cancelAnimationFrame(frame)
       resetInput()
