@@ -1,0 +1,127 @@
+#explorer.on-transit #walkHint,
+#explorer.on-transit #near,
+#explorer.on-train #pins,
+#explorer.expanded #transit {
+  display: none;
+}
+#transit {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(625px, calc(100% - 320px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 15px;
+  border-radius: 20px;
+  background: var(--game);
+  box-shadow:
+    0 6px 0 #17334329,
+    0 9px 32px #1733432e;
+}
+#transit .journey {
+  flex: 1;
+}
+#transit .rideTitle,
+#transit .rideActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#transit .rideTitle {
+  justify-content: space-between;
+  font-size: 16px;
+  line-height: 1.3;
+}
+#transit output {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 3px 8px;
+  background: #ffcb61;
+  color: #142e47;
+  border-radius: 10px;
+  font-weight: 800;
+}
+#transit p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 4px 0 0;
+  font-weight: 650;
+}
+#transit progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  accent-color: #078985;
+  margin-top: 9px;
+}
+#transit progress[hidden] {
+  display: none;
+}
+#explorer #transit button {
+  font-size: 13px;
+  border-radius: 14px;
+  background: #d5edeb;
+  color: #124351;
+  box-shadow: none;
+  min-height: 44px;
+  padding: 9px 13px;
+  touch-action: none;
+}
+#explorer #transit #rideStop {
+  background: #143a4b;
+  color: white;
+}
+#explorer #transit button:is(:active, :focus-visible),
+#explorer #transit #rideStop:hover {
+  background: #ae330e;
+  color: white;
+}
+@media (max-width: 1000px) {
+  #transit {
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 13px;
+    width: min(440px, calc(100% - 24px));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  #transit .journey,
+  #transit .rideActions {
+    width: 100%;
+  }
+  #explorer #transit button {
+    flex: 1;
+    padding: 7px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #transit {
+    left: 12px;
+    transform: none;
+    flex-direction: row;
+    width: min(670px, calc(100% - 160px));
+    gap: 8px;
+    padding: 9px 12px;
+    bottom: max(9px, env(safe-area-inset-bottom));
+  }
+  #transit .rideTitle {
+    font-size: 13px;
+  }
+  #transit .rideActions {
+    width: 42%;
+  }
+  #transit p {
+    font-size: 11px;
+    line-height: 1.26;
+  }
+  #transit progress {
+    display: none;
+  }
+  #explorer #transit button {
+    padding: 6px;
+    font-size: 11px;
+  }
+}

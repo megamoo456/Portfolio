@@ -1,0 +1,99 @@
+dialog[data-section='museum'] {
+  --ink: #f2fbff;
+  --line: #8bc5fb48;
+  --muted: #acd2ef;
+  background: #0b3966;
+  color: white;
+  border: 1px solid #76b7dd;
+  width: min(740px, 96vw);
+  border-radius: 14px;
+}
+dialog[data-section='museum'] article {
+  background:
+    linear-gradient(#79bfff18 1px, transparent 1px),
+    linear-gradient(90deg, #79bfff18 1px, transparent 1px);
+  background-size: 19px 19px;
+  padding: clamp(16px, 4vw, 36px);
+}
+#cases,
+#flow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#blueprint button {
+  border-radius: 8px;
+  border: 1px solid #97c8ec77;
+  font-weight: 800;
+  min-height: 44px;
+  padding: 8px 4px;
+}
+#blueprint button[aria-pressed='true'],
+#blueprint button:hover {
+  background: #ffcf69;
+  color: #102e4e;
+}
+#flow {
+  position: relative;
+  gap: 8%;
+  margin: 32px 0;
+}
+#flow:before {
+  content: '';
+  position: absolute;
+  inset: 50% 6% auto;
+  border-bottom: 2px dashed #a3dcff;
+}
+#flow button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  background: #124977;
+  padding: 14px 4px;
+  gap: 9px;
+}
+#flow svg {
+  width: 36px;
+  height: 36px;
+  stroke-width: 1.45;
+}
+#plate {
+  padding: 20px;
+  background: #fff7df;
+  color: #163554;
+  box-shadow: 4px 5px 0 #081b38;
+  transform: rotate(-0.6deg);
+}
+#plate span {
+  font: 600 12px/1.45 monospace;
+}
+#plate p {
+  color: inherit;
+  font-size: 17px;
+  min-height: 3em;
+}
+#plate #advanceStep {
+  padding: 10px 17px;
+  background: #113962;
+  color: white;
+}
+@media (max-width: 520px) {
+  #blueprint button {
+    font-size: 12px;
+  }
+  #flow {
+    gap: 4%;
+    margin: 20px 0;
+  }
+  #plate {
+    padding: 14px;
+  }
+  #plate p {
+    font-size: 15px;
+  }
+}
+
+dialog[data-section='museum'] .bar {
+  background: #072745;
+  color: white;
+}

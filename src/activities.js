@@ -1,3 +1,4 @@
+import { t } from './locale.js'
 import './activities.css'
 const locations = {
   studio: 'Studio',
@@ -10,6 +11,11 @@ const locations = {
   marina: 'Marina',
   fortress: 'Fort',
   race: 'Mansoura',
+  cinema: 'Cinema',
+  arcade: 'Arcade',
+  museum: 'Museum',
+  train: 'Coastal train',
+  scooter: 'Scooter',
   goal: 'Hat trick',
   finish: 'Petit Paris',
 }
@@ -85,7 +91,7 @@ export const specials = {
   postcard: [
     'Café de Kélibia',
     'My summer postcard',
-    '<canvas id="stamps" width="1120" height="760"></canvas><p id="total"></p><button class="cta" id="saveCard">Save postcard ↓</button>',
+    '<canvas id="stamps" width="1120" height="1118"></canvas><p id="total"></p><button class="cta" id="saveCard">Save postcard ↓</button>',
   ],
 }
 export function activate(id, show) {
@@ -132,10 +138,11 @@ export function activate(id, show) {
     const canvas = $('#stamps'),
       ctx = canvas.getContext('2d')
     ctx.fillStyle = '#fff2d6'
-    ctx.fillRect(0, 0, 1120, 760)
+    ctx.fillRect(0, 0, 1120, 1118)
     ctx.fillStyle = '#124e69'
     ctx.font = 'italic bold 75px Georgia'
-    ctx.fillText('Greetings from Kélibia', 56, 106)
+    ctx.direction = 'ltr'
+    ctx.fillText(t('Greetings from Kélibia'), 56, 106, 1000)
     ctx.font = 'bold 22px Arial'
     ctx.fillText(
       'CAP BON    /    TUNISIA                                         AMIN BEN CHEIKH',
@@ -157,7 +164,7 @@ export function activate(id, show) {
       ctx.font = 'bold 35px Georgia'
       ctx.fillText(visited.has(key) ? '✦' : '○', 0, -21)
       ctx.font = 'bold 26px Georgia'
-      ctx.fillText(title, 0, 15)
+      ctx.fillText(t(title), 0, 15, 208)
       ctx.font = 'bold 14px Arial'
       ctx.fillText(
         'K É L I B I A   ·   ' + String(i + 1).padStart(2, '0'),
@@ -168,7 +175,7 @@ export function activate(id, show) {
     })
     $('#total').textContent =
       visited.size +
-      ' / 12 stamps · Explore the stops, finish a swim and score three goals.'
+      ' / 17 stamps · Explore the stops, finish a swim and score three goals.'
     $('#saveCard').onclick = () => {
       const link = document.createElement('a')
       link.href = canvas.toDataURL()

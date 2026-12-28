@@ -575,6 +575,88 @@ export function createTown(scene) {
     }
     if (x !== -17.12) parasol(x, z, 1.25, red)
   }
+  // Summer cinema, with the active projection surface supplied by coast.js.
+  wall(9.7, -26.25, 4, 0.45)
+  box(9.7, 2.06, -26.22, 3.94, 2.34, 0.22, navy)
+  for (const x of [7.80, 11.60]) {
+    box(x, 1.72, -26.31, 0.14, 3.44, 0.14, wood)
+    box(x, 0.32, -26.31, 0.49, 0.64, 0.44, cream)
+    for (let i = 0; i < 5; i++)
+      drum(x, 1.15 + i * 0.43, -26.07, 0.045, 0.08, gold, 1, 8, Math.PI / 2)
+  }
+  for (let i = -5; i <= 5; i++)
+    blob(
+      9.7 + i * 0.35,
+      3.33 + 0.012 * i * i,
+      -26.23,
+      0.071,
+      0.092,
+      0.071,
+      i % 2 ? gold : cream,
+    )
+  for (const x of [8.6, 9.7, 10.8]) {
+    for (let i = -2; i <= 2; i++)
+      box(
+        x + i * 0.16,
+        0.036,
+        -24.42,
+        0.158,
+        0.035,
+        1.55,
+        i % 2 ? cream : x === 9.7 ? mint : red,
+      )
+    box(x, 0.12, -23.85, 0.73, 0.16, 0.32, cream, 0.11)
+  }
+
+  // Three working cabinets under a striped canopy.
+  wall(-29, 0, 4, 1.5)
+  box(-29, 0.09, 0, 4.18, 0.18, 1.95, navy)
+  for (let i = -1; i <= 1; i++) {
+    const x = -29 + i * 1.3,
+      c = [pink, sky, gold][i + 1]
+    box(x, 1.13, 0, 1.11, 1.96, 0.94, navy)
+    box(x, 1.47, 0.49, 0.95, 0.76, 0.08, ink)
+    box(x, 2.06, 0.16, 1.2, 0.32, 1.21, c)
+    for (const k of [-1, 1]) {
+      box(x + k * 0.535, 1.08, 0.04, 0.074, 1.8, 1.13, c)
+      box(x + k * 0.19, 1.52, 0.54, 0.09, 0.25, 0.06, cream)
+      drum(x + 0.23 + k * 0.1, 1.09, 0.75, 0.062, 0.061, k === 1 ? red : gold)
+    }
+    box(x, 0.94, 0.63, 1.09, 0.18, 0.56, c, 0.12)
+    drum(x - 0.26, 1.12, 0.73, 0.037, 0.23, ink)
+    blob(x - 0.26, 1.26, 0.73, 0.096, 0.096, 0.096, red)
+  }
+  banner(-29, 2.65, 0, 4.1, pink)
+
+  // A limestone portico with a copper circuit motif on its pediment.
+  wall(-29, 10.45, 4.9, 2.28)
+  for (let i = 0; i < 3; i++)
+    box(
+      -29,
+      0.07 + i * 0.13,
+      10.7,
+      5.35 - i * 0.29,
+      0.14,
+      2.93 - i * 0.32,
+      i === 1 ? clay : cream,
+    )
+  box(-29, 1.34, 10.03, 4.62, 2.31, 1.47, white)
+  box(-29, 1.35, 10.81, 1.42, 2.05, 0.18, mint)
+  for (const dx of [-2.02, -1, 1, 2.02]) {
+    drum(-29 + dx, 1.55, 11.43, 0.182, 2.3, cream, 0.78)
+    for (const y of [0.52, 2.56])
+      box(-29 + dx, y, 11.43, 0.48, 0.19, 0.46, white)
+  }
+  box(-29, 2.79, 10.56, 5.15, 0.38, 2.62, ink)
+  box(-29, 3.03, 10.56, 5.34, 0.15, 2.8, cream)
+  for (let i = -2; i <= 2; i++) {
+    box(-29 + i * 0.52, 2.79, 11.9, 0.47, 0.04, 0.04, gold)
+    drum(-29 + i * 0.52, 2.79, 11.94, 0.09, 0.06, gold, 1, 10, Math.PI / 2)
+  }
+  for (let i = 0; i < 4; i++)
+    drum(-29, 3.21 + 0.19 * i, 10.39, 1.05 - 0.13 * i, 0.2, mint, 0.88, 16)
+  drum(-29, 3.98, 10.39, 0.29, 0.22, gold)
+
   // Five-a-side pitch, small enough to traverse on foot.
   const px = 3.4,
     pz = -8
@@ -740,9 +822,15 @@ export function createTown(scene) {
     drum(x, 7.47, z, 0.63, 0.91, gold)
     drum(x, 8.15, z, 0.93, 0.48, clay, 0)
     drum(x + 2.8, 5.85, z, 0.043, 3.75, ink)
-    const flag = (u, v, d = 0) => [x + 2.8 + u, 7.11 + v, z + d, u * 1.45 / 1.8]
+    const flag = (u, v, d = 0) => [
+      x + 2.8 + u,
+      7.11 + v,
+      z + d,
+      (u * 1.45) / 1.8,
+    ]
     for (let i = 0; i < 10; i++) {
-      const u = i * 0.18, v = u + 0.18
+      const u = i * 0.18,
+        v = u + 0.18
       pennant(red, flag(u, -0.585), flag(v, -0.585), flag(v, 0.585))
       pennant(red, flag(u, -0.585), flag(v, 0.585), flag(u, 0.585))
     }
@@ -753,8 +841,8 @@ export function createTown(scene) {
     ]
     for (const side of [-1, 1]) {
       for (let i = 0; i < 24; i++) {
-        const a = i * tau / 24
-        const b = (i + 1) * tau / 24
+        const a = (i * tau) / 24
+        const b = ((i + 1) * tau) / 24
         for (const [u, r, c, depth] of badge)
           pennant(
             c,
@@ -766,7 +854,8 @@ export function createTown(scene) {
     }
     for (const side of [-1, 1]) {
       const star = (i) => {
-        const a = i * tau / 10, r = i % 2 ? 0.044 : 0.104
+        const a = (i * tau) / 10,
+          r = i % 2 ? 0.044 : 0.104
         return flag(0.995 + r * cos(a), r * sin(a), side * 0.074)
       }
       for (let i = 0; i < 10; i++)
@@ -851,7 +940,7 @@ export function createTown(scene) {
     [9.3, 24.7],
     [8.42, -2.64],
     [9.65, -16.23],
-    [8.91, -27],
+    [5.86, -27],
     [-3.86, -10.5],
     [-9.7, 0.81],
     [-18, -4.58],
@@ -890,7 +979,7 @@ export function createTown(scene) {
     [9.6, 13.9],
     [10, 4.25],
     [9.65, -7.27],
-    [9.52, -23.53],
+    [9.52, -30.4],
     [9.6, 28.6],
   ]) {
     parasol(x, z, 1.37, pick([red, gold, sky]), 2.02)
@@ -1114,13 +1203,16 @@ export function createTown(scene) {
   const wind = material.clone()
   wind.onBeforeCompile = (shader) => {
     shader.uniforms.townTime = time
-    shader.vertexShader = `uniform float townTime; attribute float slack;\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', `
+    shader.vertexShader =
+      `uniform float townTime; attribute float slack;\n${shader.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        `
         #include <begin_vertex>
         float gust = sin(townTime * 4.2 + position.x * 2.1 + position.z * 0.76);
         transformed.z += slack * (0.15 * gust + 0.06 * sin(townTime * 7.9 + position.x));
         transformed.y += slack * 0.065 * gust;
-      `)
+      `,
+      )
   }
   const flags = build(cloth.p, cloth.c, false, wind)
   flags.setAttribute('slack', new T.Float32BufferAttribute(cloth.slack, 1))
@@ -1199,8 +1291,10 @@ export function createTown(scene) {
   const water = new T.MeshBasicMaterial()
   water.onBeforeCompile = (shader) => {
     shader.uniforms.townTime = time
-    shader.vertexShader = `uniform float townTime; attribute vec3 foamShape;\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', `
+    shader.vertexShader =
+      `uniform float townTime; attribute vec3 foamShape;\n${shader.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        `
         #include <begin_vertex>
         float crest = townTime * 1.39 + foamShape.x;
         float pulse = 0.52 + sin(crest) * 0.48;
@@ -1208,7 +1302,8 @@ export function createTown(scene) {
         transformed.x *= mix(0.05 + foamShape.y * 0.07, 0.09 + pulse * 0.1, shore);
         transformed.x += mix(0.42, 0.14, shore) * cos(crest);
         transformed.z *= mix((0.19 + foamShape.y) * pulse, 0.63, shore);
-      `)
+      `,
+      )
   }
   const froth = new T.InstancedMesh(foam, water, waves.length)
   const foamShape = new Float32Array(waves.length * 3)

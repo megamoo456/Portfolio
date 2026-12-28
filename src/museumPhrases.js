@@ -1,0 +1,68 @@
+export const museumPhrases = [
+  ['Engineering museum', 'Musée de l’ingénierie', 'متحف الهندسة'],
+  ['Inside the systems', 'Au cœur des systèmes', 'داخل الأنظمة'],
+  ['Trace a request', 'Suivre une requête', 'تتبّع الطلب'],
+  ['Guest', 'Client', 'الزبون'],
+  ['Order API', 'API des commandes', 'واجهة الطلبات'],
+  ['Kitchen', 'Cuisine', 'المطبخ'],
+  [
+    'A guest adds a croissant. The cart keeps the table number with the order.',
+    'Un client ajoute un croissant. Le panier garde le numéro de table avec la commande.',
+    'يضيف الزبون كرواسون وتحفظ السلة رقم الطاولة مع الطلب.',
+  ],
+  [
+    'The restaurant needs the dish, quantity and special requests together. The order carries all three.',
+    'Le restaurant reçoit le plat, la quantité et les demandes spéciales dans une même commande.',
+    'يحتاج المطعم إلى الصنف والكمية والطلبات الخاصة، فتصل كلها في طلب واحد.',
+  ],
+  [
+    'WebSockets let staff see a new order without refreshing the page.',
+    'Les WebSockets permettent de voir les nouvelles commandes sans actualiser la page.',
+    'تتيح تقنية WebSockets للفريق رؤية الطلبات الجديدة دون تحديث الصفحة.',
+  ],
+  ['Answer', 'Réponse', 'الإجابة'],
+  ['Mana', 'Mana', 'المانا'],
+  ['Spell', 'Sort', 'التعويذة'],
+  [
+    'The host asks a question. The answer becomes part of a live match.',
+    'Le meneur pose une question. La réponse fait partie du duel en direct.',
+    'يطرح المضيف سؤالاً وتصبح الإجابة جزءاً من المباراة المباشرة.',
+  ],
+  [
+    'A correct answer earns mana. The amount available limits which cards can be played.',
+    'Une bonne réponse rapporte du mana. Sa quantité détermine les cartes jouables.',
+    'تمنح الإجابة الصحيحة مانا تحدد البطاقات المتاحة للعب.',
+  ],
+  [
+    'Spend two mana on Searing Comet. Socket.IO carries match events and PixiJS draws the action.',
+    'Dépensez deux points de mana pour Searing Comet. Socket.IO transmet les événements et PixiJS anime la scène.',
+    'أنفق نقطتين من المانا لإطلاق المذنب. تنقل Socket.IO أحداث المباراة وترسم PixiJS الحركة.',
+  ],
+  ['Model', 'Modèle', 'المجسم'],
+  ['Delivery', 'Transfert', 'النقل'],
+  ['Rendering', 'Rendu', 'العرض'],
+  [
+    'The Blender office has named parts so the browser can pick up a ball or turn a chair.',
+    'Chaque objet Blender porte un nom pour pouvoir lancer le ballon ou tourner la chaise.',
+    'لكل قطعة في مكتب Blender اسم يتيح للمتصفح تحريك الكرة أو تدوير الكرسي.',
+  ],
+  [
+    'Mesh compression cuts the office download from 4.72 MB to 1.27 MB while preserving those names.',
+    'La compression réduit le fichier de 4,72 Mo à 1,27 Mo tout en conservant ces noms.',
+    'يقلّل ضغط المجسم حجم التنزيل من 4.72 إلى 1.27 ميغابايت مع الحفاظ على الأسماء.',
+  ],
+  [
+    'Three.js draws the room. Cannon updates the ball and blocks until they come to rest.',
+    'Three.js dessine le bureau. Cannon calcule le mouvement du ballon et des cubes jusqu’à leur arrêt.',
+    'ترسم Three.js المكتب وتحاكي Cannon حركة الكرة والمكعبات حتى تتوقف.',
+  ],
+  ['Next step', 'Étape suivante', 'الخطوة التالية'],
+  ['Start again', 'Recommencer', 'ابدأ من جديد'],
+  ['Watch on the beach', 'Voir sur la plage', 'شاهد على الشاطئ'],
+  ['Leave cinema', 'Quitter le cinéma', 'مغادرة السينما'],
+  [
+    'Ride the coastal train for a guided tour, rent a scooter, visit the arcade or explore the engineering museum. Try the sunset button for a changing sky.',
+    'Prenez le train côtier, louez une trottinette, jouez aux jeux d’arcade ou visitez le musée. Le bouton coucher du soleil anime le ciel.',
+    'اركب قطار الساحل أو استأجر سكوتر أو زر صالة الألعاب أو متحف الهندسة. جرّب زر الغروب لتتغيّر السماء.',
+  ],
+]

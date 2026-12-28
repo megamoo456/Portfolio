@@ -102,7 +102,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.mouse.wheel(0, 190)
   await page.waitForSelector('#explorer.visible')
-  assert.equal(await page.locator('.dot').count(), 10)
+  assert.equal(await page.locator('.dot').count(), 15)
   // The old café spawn was 0.02 units inside the table collider.
   for (const action of ['stepAway', 'readMenu', 'drink']) {
     await page.keyboard.press('m')
@@ -114,12 +114,47 @@ try {
       await page.waitForSelector('#sipCoffee')
       await page.keyboard.press('Escape')
     }
-    const start = await page.locator('#you').evaluate(el => parseFloat(el.style.top))
-    assert(Math.abs(start - 76.578125) < 0.1, 'Café exit did not reach safe ground')
+    const start = await page
+      .locator('#you')
+      .evaluate((el) => parseFloat(el.style.top))
+    assert(
+      Math.abs(start - 76.578125) < 0.1,
+      'Café exit did not reach safe ground',
+    )
     await page.keyboard.down('s')
-    await page.waitForFunction(y => parseFloat(document.querySelector('#you').style.top) > y + .45, start, { timeout: 5000 })
+    await page.waitForFunction(
+      (y) => parseFloat(document.querySelector('#you').style.top) > y + 0.45,
+      start,
+      { timeout: 5000 },
+    )
     await page.keyboard.up('s')
   }
+  await page.click('#sunset')
+  assert.equal(await page.getAttribute('#sunset', 'aria-pressed'), 'true')
+  for (const id of ['train', 'scooter', 'museum', 'arcade', 'cinema']) {
+    await page.click('#mapToggle')
+    await page.click('.place[data-stop="' + id + '"]')
+    await page.click('#near:not([hidden])')
+    if (id === 'train' || id === 'scooter') {
+      if (id === 'train') await page.click('#rideNext')
+      await page.click('#rideStop')
+    } else if (id === 'cinema') {
+      await page.click('#beachScreen')
+      await page.waitForSelector('.showing-film')
+      await page.click('#leaveFilm')
+    } else {
+      await page.click(
+        id === 'museum' ? '#advanceStep' : '[data-game="memory"]',
+      )
+      await page.keyboard.press('Escape')
+    }
+  }
+  await page.selectOption('#explorer select', 'ar')
+  assert.equal(await page.getAttribute('html', 'dir'), 'rtl')
+  await page.selectOption('#explorer select', 'fr')
+  assert.equal(await page.getAttribute('html', 'lang'), 'fr')
+  await page.selectOption('#explorer select', 'en')
+  await page.click('#sunset')
   for (const [stop, title] of [
     ['career', 'Professional experience'],
     ['tools', 'Tools of the trade'],

@@ -1,0 +1,398 @@
+dialog:is([data-section='cinema'], [data-section='arcade']) {
+  --ink: #fff6e1;
+  --line: #ffeccc30;
+  --accent: #ffe889;
+  --panel: #141631;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 80px #10132a99;
+  scrollbar-width: thin;
+}
+dialog:is([data-section='cinema'], [data-section='arcade']) .bar {
+  padding: 5px 4%;
+}
+dialog:is([data-section='cinema'], [data-section='arcade']) .bar strong {
+  letter-spacing: 0.105em;
+  font-size: 11px;
+}
+dialog:is([data-section='cinema'], [data-section='arcade']) article {
+  padding: 14px 5% 20px;
+  text-align: center;
+}
+dialog:is([data-section='cinema'], [data-section='arcade'])
+  button:focus-visible {
+  outline: 3px solid #ffcd5c;
+  outline-offset: 2px;
+}
+dialog[data-section='cinema'] {
+  width: min(92vw, 850px);
+  --panel: #111c36;
+}
+dialog[data-section='cinema'] article {
+  overflow: clip;
+  background:
+    radial-gradient(circle at 9% 7%, #ffbb793d, transparent 26%),
+    radial-gradient(circle at 90% 8%, #b192dd30, transparent 20%),
+    radial-gradient(circle at 21% 16%, #ffebcaa3 1px, transparent 1.6px) 0
+      0/77px 55px,
+    radial-gradient(circle at 8% 10%, #ffe2a193 1px, transparent 1.5px) 0
+      0/116px 91px,
+    linear-gradient(
+      #122346,
+      #345385 26%,
+      #f59986 54%,
+      #ffcd91 61%,
+      #33768b 61.2%,
+      #163452 69%,
+      var(--panel) 75%
+    );
+}
+dialog[data-section='cinema'] h2 {
+  margin: 0 0 14px;
+  font:
+    italic bold clamp(26px, 4vw, 42px)/1 Georgia,
+    serif;
+  text-shadow: 0 2px 8px #1d153e91;
+}
+.shoreScreen {
+  position: relative;
+  padding: 0 5%;
+}
+.shoreScreen video {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-height: 44svh;
+  aspect-ratio: 16/9;
+  background: #0a101d;
+  border: 4px solid #ffeccc;
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 6px #11213b,
+    0 0 42px #ffd29190;
+  margin: auto;
+}
+.shoreScreen > svg {
+  position: absolute;
+  bottom: -5%;
+  width: 21%;
+  height: auto;
+  left: -14%;
+  color: #101d35;
+  stroke-width: 1.6;
+  fill: #101d35;
+  transform: rotate(12deg);
+}
+.shoreScreen > svg:last-child {
+  left: auto;
+  right: -14%;
+  transform: rotate(-10deg) scaleX(-1);
+}
+.filmStrips,
+.cartridges {
+  display: flex;
+  gap: 10px;
+}
+.filmStrips {
+  position: relative;
+  z-index: 1;
+  margin: 24px auto 10px;
+  max-width: 480px;
+}
+.filmStrips button,
+.cartridges button {
+  flex: 1;
+  padding: 8px;
+  font-weight: 800;
+  min-height: 46px;
+  font-size: clamp(13px, 2.2vw, 16px);
+}
+.filmStrips button {
+  border: 1px solid #d7c9ab90;
+  background: #182a46;
+  border-radius: 8px;
+  gap: 7px;
+  mask:
+    radial-gradient(circle at left, transparent 5px, black 5.5px) left/51% 100%
+      no-repeat,
+    radial-gradient(circle at right, transparent 5px, black 5.5px) right/51%
+      100% no-repeat;
+}
+.filmStrips button span {
+  font: bold 13px monospace;
+  padding-inline-end: 8px;
+  border-inline-end: 1px dashed;
+}
+.filmStrips button[aria-pressed='true'] {
+  color: #152441;
+  background: #ffdc94;
+}
+.filmStrips button:focus-visible {
+  box-shadow: inset 0 0 0 4px #fd8f51;
+}
+#theater p {
+  margin: 0 auto 8px;
+  font-size: clamp(13px, 2vw, 15px);
+  max-width: 52ch;
+  line-height: 1.5;
+}
+#beachScreen {
+  background: #256867;
+  border-radius: 99px;
+  padding: 10px 22px;
+  min-height: 44px;
+  font-size: 14px;
+}
+dialog[data-section='arcade'] {
+  width: min(94vw, 570px);
+  --panel: #15102b;
+  --line: #5c498f;
+  --accent: #7af5ef;
+  border-radius: 16px;
+}
+dialog[data-section='arcade'] article {
+  background:
+    linear-gradient(
+      118deg,
+      #fd5c87 5%,
+      #ff9f60 5% 6%,
+      #ffee97 6% 7%,
+      transparent 7%
+    ),
+    linear-gradient(
+      -118deg,
+      #fd5c87 5%,
+      #ff9f60 5% 6%,
+      #ffee97 6% 7%,
+      transparent 7%
+    ),
+    linear-gradient(#462878, #201441 48%, #603581);
+}
+dialog[data-section='arcade'] h2 {
+  text-transform: uppercase;
+  font-size: clamp(21px, 5.5vw, 34px);
+  letter-spacing: -0.055em;
+  color: #ffe69d;
+  margin: 0 0 15px;
+  font-weight: 800;
+  text-shadow:
+    0 2px #fe648f,
+    0 5px #9d3685,
+    0 0 22px #f66f91ad;
+  transform: skewX(-8deg);
+}
+.cartridges button {
+  color: #d0bde9;
+  border-radius: 10px;
+  background: #201941;
+  box-shadow: 0 4px #100c24;
+}
+.cartridges button[aria-pressed='true'] {
+  color: #1a1536;
+  background: #74f1eb;
+  box-shadow: 0 4px #3ba2ac;
+}
+.cabinetScreen {
+  padding: 6px clamp(9px, 3vw, 21px) 18px;
+  border-radius: 19px;
+  margin-top: 18px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0px 3px, #ffffff05 4px),
+    radial-gradient(ellipse, #272248, #100f25);
+  border: 4px solid #0e0c1e;
+  box-shadow:
+    0 3px #9370c0,
+    inset 0 0 26px #04020c;
+}
+.scoreStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: #84f6e2;
+  font: 700 clamp(12px, 3.3vw, 15px)/1.3 monospace;
+  border-bottom: 1px solid #473b66;
+}
+#restartRound {
+  font:
+    700 13px 'Manrope Variable',
+    sans-serif;
+  color: #ffe9a7;
+  gap: 5px;
+  min-height: 44px;
+}
+#restartRound svg {
+  width: 16px;
+}
+#arcadeCue {
+  font-size: clamp(14px, 3.4vw, 17px);
+  line-height: 1.42;
+  margin: 14px 0;
+}
+#arcadeGrid {
+  display: grid;
+  gap: clamp(4px, 1vw, 9px);
+  justify-content: center;
+}
+#arcadeGrid button {
+  border-radius: 9px;
+  border: 1px solid #7660a1;
+  font-size: 15px;
+  min-height: 45px;
+  background: #3d3062;
+  font-weight: 800;
+  box-shadow: inset 0 -3px #0003;
+  padding: 4px;
+}
+#arcadeGrid button:enabled:hover {
+  border-color: #ffee8d;
+}
+.quizChoices {
+  grid-template-columns: 1fr;
+}
+.quizChoices button:disabled {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.memoryTiles {
+  grid-template-columns: repeat(4, minmax(0, 78px));
+}
+.tacticalTiles {
+  grid-template-columns: repeat(5, minmax(0, 71px));
+  direction: ltr;
+}
+:is(.memoryTiles, .tacticalTiles) button {
+  width: 100%;
+  aspect-ratio: 1.06;
+}
+#arcadeGrid svg {
+  width: 55%;
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #arcadeGrid.memoryTiles button[data-face] svg,
+  #arcadeGrid button[data-piece='Mage'] svg {
+    animation: revealPiece 180ms ease-out;
+  }
+  #arcadeGrid.tacticalTiles button[data-piece='Shield']:enabled svg {
+    animation: castReady 850ms ease-in-out infinite alternate;
+  }
+}
+@keyframes revealPiece {
+  from { transform: rotateY(75deg) scale(.55) }
+}
+@keyframes castReady {
+  to { transform: scale(1.16); filter: drop-shadow(0 0 4px #ffd082) }
+}
+#arcadeGrid.memoryTiles button {
+  font: 700 23px monospace;
+  color: #ffd684;
+  background: repeating-linear-gradient(-45deg, #532d79 0 4px, #462769 4px 8px);
+}
+#arcadeGrid.memoryTiles [data-face] {
+  color: #181337;
+  background: #ffdb82;
+}
+#arcadeGrid.memoryTiles button:disabled {
+  background: #6fe2c6;
+}
+#arcadeGrid.tacticalTiles button:disabled {
+  cursor: default;
+  background: #201a38;
+  border-color: #43395e;
+}
+#arcadeGrid.tacticalTiles button:enabled {
+  background: #285463;
+  color: #83fcf4;
+  border-color: #60d7de;
+}
+#arcadeGrid button[data-piece='Mage'] {
+  color: #ffe176;
+}
+#arcadeGrid button[data-piece='Wall'] {
+  color: #a498c4;
+}
+#arcadeGrid.tacticalTiles button[data-piece='Shield'] {
+  color: #ff90a0;
+}
+#arcadeGrid.tacticalTiles button[data-piece='Shield']:enabled {
+  background: #b6305f;
+  color: white;
+  border-color: #ff9ea7;
+}
+@media (max-width: 460px) {
+  .shoreScreen {
+    padding: 0;
+  }
+  .shoreScreen > svg,
+  .filmStrips svg {
+    display: none;
+  }
+  #arcadeGrid button {
+    font-size: 14px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  dialog:is([data-section='cinema'], [data-section='arcade']) {
+    width: 94vw;
+    max-height: 96svh;
+  }
+  dialog:is([data-section='cinema'], [data-section='arcade']) article {
+    padding: 8px 3% 12px;
+  }
+  dialog:is([data-section='cinema'], [data-section='arcade']) h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #theater,
+  #cabinet {
+    display: grid;
+    align-items: center;
+    gap: 6px 16px;
+    grid-template-columns: 1.8fr 1fr;
+  }
+  .shoreScreen {
+    grid-row: 1 / span 3;
+    padding: 0;
+  }
+  .shoreScreen > svg {
+    display: none;
+  }
+  .shoreScreen video {
+    max-height: 69svh;
+  }
+  .filmStrips,
+  .cartridges {
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+  }
+  #theater p {
+    font-size: 12px;
+    line-height: 1.35;
+    margin: 0;
+  }
+  #cabinet {
+    grid-template-columns: 1fr 2fr;
+  }
+  .cabinetScreen {
+    margin-top: 0;
+    padding: 0 9px 8px;
+  }
+  #arcadeCue {
+    margin: 4px 0;
+    font-size: 13px;
+  }
+  #arcadeGrid {
+    gap: 4px;
+  }
+  .tacticalTiles {
+    grid-template-columns: repeat(5, minmax(0, 15svh));
+  }
+  .memoryTiles {
+    grid-template-columns: repeat(4, minmax(0, 15svh));
+  }
+}

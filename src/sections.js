@@ -1,3 +1,4 @@
+import { t } from './locale.js'
 import { tours, destinations } from './tours.js'
 import './sections.css'
 import { projects } from './projects.js'
@@ -89,6 +90,7 @@ function browseFiles(article) {
     buttons.forEach((button, i) => {
       button.hidden = !projects[i]
         .slice(0, 3)
+        .map((text) => text + ' ' + t(text))
         .join(' ')
         .toLowerCase()
         .includes(q)

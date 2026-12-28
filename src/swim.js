@@ -64,6 +64,14 @@ export function avatar(scene) {
     breath = 0
   return {
     root,
+    ride() {
+      torso.rotation.x = 0.07
+      for (const { arm, elbow } of limbs) {
+        arm.rotation.x = -1.53
+        elbow.rotation.x = -0.14
+        arm.rotation.z = 0
+      }
+    },
     sip(t) {
       const lift = Math.min(1, t / 0.56, Math.max(0, (1.65 - t) / 0.62))
       limbs[1].arm.rotation.x = -1.72 * lift

@@ -1,3 +1,4 @@
+import { t } from './locale.js'
 import './sky.css'
 const sky = document.querySelector('#cosmos')
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -10,7 +11,8 @@ for (let i = 0; i < 205; i++) {
   const star = document.createElement('i')
   star.style.cssText = `left:${rand() * 100}%;top:${rand() * 100}%;--d:${1 + rand() * 2}px;animation-delay:-${rand() * 6}s`
   if (i % 12 === 0) star.className = 'sparkle'
-  const x = parseFloat(star.style.left), y = parseFloat(star.style.top)
+  const x = parseFloat(star.style.left),
+    y = parseFloat(star.style.top)
   if (x < 43 && x > 5 && y > 13 && y < 85) {
     star.style.opacity = '.06'
     star.style.animation = 'none'
@@ -30,7 +32,7 @@ if (!reduced) {
   function type(deleting) {
     if (document.hidden || document.body.classList.contains('travelling'))
       return setTimeout(() => type(deleting), 1200)
-    const phrase = words[index]
+    const phrase = t(words[index])
     el.textContent = phrase.slice(
       0,
       el.textContent.length + (deleting ? -1 : 1),

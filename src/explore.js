@@ -1,3 +1,7 @@
+import { venues, activateVenue } from './venues.js'
+import { museum, exhibit } from './museum.js'
+import { createTransit } from './transit.js'
+import { projection, daylight } from './coast.js'
 import * as T from 'three'
 import { createTown } from './town.js'
 import { penalty } from './keeper.js'
@@ -18,6 +22,12 @@ import {
   X,
   Telescope,
   Sailboat,
+  Film,
+  Joystick,
+  Landmark,
+  TramFront,
+  Bike,
+  Sunset,
   Sun,
   Moon,
   Volume2,
@@ -35,6 +45,11 @@ const stops = [
   ['contact', 'Post office', 3, 17, Mail],
   ['race', 'Mansoura swim', 10, 20, Waves],
   ['fortress', 'Fort lookout', -14, -19.7, Telescope],
+  ['train', 'Coastal train', -1.6, 13, TramFront],
+  ['scooter', 'Scooter rental', 6.8, 9, Bike],
+  ['cinema', 'Summer cinema', 9.7, -26, Film],
+  ['arcade', 'Game arcade', -29, 0, Joystick],
+  ['museum', 'Engineering museum', -29, 10.8, Landmark],
   ['marina', 'Marina', 10, -12.5, Sailboat],
 ]
 const clamp = T.MathUtils.clamp
@@ -47,7 +62,7 @@ export function createExplorer({ show, exit, play }) {
  <div class="minimap"><img alt="Kélibia from above"><span id="you"></span></div><div id="places"></div></div>
  <div id="goal" hidden>Goal!</div>
  <div id="cafeTable" hidden><button id="readMenu">E · Open menu</button><button id="drink">Sip coffee</button><button id="stepAway">Leave</button></div>
- <div class="townControls"><button id="townLight" aria-label="Switch day and night"></button><button id="townAudio" aria-label="Toggle music"></button></div>
+ <div class="townControls"><button id="townLight" aria-label="Switch day and night"></button><button id="sunset" title="Golden hour" aria-label="Golden hour" aria-pressed="false"></button><button id="townAudio" aria-label="Toggle music"></button></div>
  <button id="near"></button><div id="walkHint">ZQSD / WASD · Move &nbsp; E · Interact &nbsp; M · Map</div>
  <div id="stick"><span></span></div>
  <div id="clock"><b></b><span></span><progress max="40" value="0"></progress></div>
@@ -60,7 +75,9 @@ export function createExplorer({ show, exit, play }) {
   const scene = new T.Scene()
   scene.background = new T.Color(0x70d6dd)
   const mobile = matchMedia('(pointer: coarse), (max-width: 700px)').matches
-  const renderer = new T.WebGLRenderer({ antialias: !mobile || devicePixelRatio < 1.5 })
+  const renderer = new T.WebGLRenderer({
+    antialias: !mobile || devicePixelRatio < 1.5,
+  })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.35 : 1.5))
@@ -91,8 +108,17 @@ export function createExplorer({ show, exit, play }) {
   const shootout = penalty(scene, town.ball, el, play)
   let playing = false,
     shotView = false,
+    trainAngle = 0,
     cafeAngle = 0
+  const screen = projection(scene, el, resetInput, player)
+  const cycle = daylight({ scene, el, sky, sun, town })
+  $('#sunset').append(createElement(Sunset))
+  $('#sunset').onclick = () => {
+    if (cycle.active) light(document.body.classList.contains('night'))
+    else cycle.begin()
+  }
   function light(night) {
+    cycle.stop()
     town.setNight(night)
     sky.color.set(night ? 0x909cff : 0xfff9ee)
     sky.groundColor.set(night ? 0x835b94 : 0xffdfc9)
@@ -106,7 +132,7 @@ export function createExplorer({ show, exit, play }) {
   function audioIcon() {
     $('#townAudio').replaceChildren(
       createElement(
-        document.querySelector('#sound').ariaLabel === 'Turn sound off'
+        document.querySelector('#sound').getAttribute('aria-pressed') === 'true'
           ? Volume2
           : VolumeX,
       ),
@@ -183,6 +209,17 @@ export function createExplorer({ show, exit, play }) {
     v.set(0, 0, 0)
     $('#stick').style.display = 'none'
   }
+  const transit = createTransit({
+    scene,
+    el,
+    player,
+    pos,
+    free,
+    stops,
+    play,
+    resetInput,
+    reduced,
+  })
   function mapToggle(on) {
     resetInput()
     el.classList.toggle('expanded', on)
@@ -218,7 +255,8 @@ export function createExplorer({ show, exit, play }) {
     pos.set(-4, 0, 13)
   }
   function go(stop, open = false, sip = false) {
-    if (run || playing) return
+    if (run || playing || screen.active) return
+    if (transit.active) transit.stop()
     nearest = null
     $('#cafeTable').hidden = true
     $('#near').hidden = true
@@ -268,11 +306,22 @@ export function createExplorer({ show, exit, play }) {
     arrival = now
   }
   function interact(id) {
+    if (id === 'train' || id === 'scooter') {
+      stamp(id)
+      transit.start(id)
+      return
+    }
     if (id === 'studio') {
       exit()
       return
     }
-    if (id === 'race') show('race', rankings())
+    if (id === 'museum') {
+      show(id, museum)
+      exhibit()
+    } else if (venues[id]) {
+      show(id, venues[id])
+      activateVenue(id)
+    } else if (id === 'race') show('race', rankings())
     else show(id)
   }
   const pins = stops.map((s, i) => {
@@ -349,6 +398,14 @@ export function createExplorer({ show, exit, play }) {
   window.addEventListener('keydown', (e) => {
     if (!enabled || isModal() || e.metaKey || e.ctrlKey || e.altKey) return
     const key = e.key.toLowerCase()
+    if (screen.active) {
+      if (key === 'escape') screen.stop()
+      return
+    }
+    if (transit.active && key === 'escape' && !expanded()) {
+      transit.stop()
+      return
+    }
     if (flight?.table) {
       if (key === 'escape') table(false)
       if (key === 'e' && !e.repeat) table(true)
@@ -387,7 +444,8 @@ export function createExplorer({ show, exit, play }) {
       table(true)
       return
     }
-    if (playing || flight?.open) return
+    if (playing || flight?.open || screen.active || transit.active === 'train')
+      return
     if (expanded()) {
       mapToggle(false)
       return
@@ -460,6 +518,10 @@ export function createExplorer({ show, exit, play }) {
     x /= length
     z /= length
     if (!run) [x, z] = [x * 0.961 + z * 0.276, z * 0.961 - x * 0.276]
+    if (transit.active) {
+      transit.update(dt, x, z)
+      return
+    }
     if (run && !run.start && (z < -0.05 || Math.abs(x) > 0.05)) run.start = now
     const speed = run ? (run.slow > now ? 0.98 : 3.65) : 5.9
     const k = 1 - Math.exp(-dt * 12)
@@ -512,8 +574,14 @@ export function createExplorer({ show, exit, play }) {
       }
     }
     elapsed += dt
+    cycle.tick(dt)
+    if (screen.active) {
+      screen.draw(renderer)
+      return
+    }
     if (flight?.open) {
-      const a = reduced || flight.table ? 1 : clamp((now - flight.start) / 950, 0, 1)
+      const a =
+        reduced || flight.table ? 1 : clamp((now - flight.start) / 950, 0, 1)
       pos.lerpVectors(
         flight.begin,
         flight.end,
@@ -545,9 +613,9 @@ export function createExplorer({ show, exit, play }) {
     if (flight?.table) town.action('about', elapsed - 1)
     if (!expanded() && !flight && !playing) move(dt, now)
     town.update(elapsed, pos, dt)
-    outline.visible = !run
+    outline.visible = !run && !transit.active
     if (playing) shootout.tick(elapsed, dt)
-    else if (town.dribble(dt, pos, elapsed)) {
+    else if (!transit.active && town.dribble(dt, pos, elapsed)) {
       goalUntil = now + 1200
       play(840)
     }
@@ -563,11 +631,15 @@ export function createExplorer({ show, exit, play }) {
       }
       const time = run.start ? (now - run.start) / 1000 : 0
       $('#clock b').textContent = time.toFixed(2) + ' s'
-      $('#clock span').textContent = !run.start
+      const message = !run.start
         ? 'Swim forward to start'
         : run.slow > now
           ? 'Collision · slowed!'
           : '↑ Petit Paris'
+      if (run.message !== message) {
+        run.message = message
+        $('#clock span').textContent = message
+      }
       $('#clock progress').value = 20 - pos.z
       if (pos.z <= -20) {
         const result = { time, hits: run.hits }
@@ -590,7 +662,9 @@ export function createExplorer({ show, exit, play }) {
             ? flight.id === 'about' || flight.sip
               ? 3.1
               : 2.35
-            : targetZoom) -
+            : transit.active === 'train'
+              ? 1.23
+              : targetZoom) -
         zoom) *
       damp
     camera.zoom = zoom * (reduced ? 1 : 1 - 0.22 * Math.sin(Math.PI * inFlight))
@@ -606,11 +680,12 @@ export function createExplorer({ show, exit, play }) {
     shotView += (+(playing || !!flight?.open) - shotView) * damp
     cafeAngle +=
       ((flight?.open && flight.id === 'about' ? 1 : 0) - cafeAngle) * damp
+    trainAngle += (Number(transit.active === 'train') - trainAngle) * damp
     camera.position
       .set(
         run ? 0 : 12 * (1 - shotView) - 27 * cafeAngle,
-        39 - shotView * 12 + 5 * cafeAngle,
-        42 - 12 * cafeAngle,
+        39 - shotView * 12 + 5 * cafeAngle + 28 * trainAngle,
+        42 - 12 * cafeAngle - 21 * trainAngle,
       )
       .add(focus)
     camera.lookAt(focus)
@@ -621,7 +696,13 @@ export function createExplorer({ show, exit, play }) {
       pins.forEach(({ point, pin }, i) => {
         const p = projected.copy(point).project(camera)
         const dist = Math.hypot(pos.x - point.x, pos.z - point.z)
-        if (dist < best) {
+        if (
+          dist < best &&
+          !(
+            (transit.active && stops[i][0] === transit.active) ||
+            transit.active === 'train'
+          )
+        ) {
           nearest = stops[i]
           best = dist
         }
@@ -633,7 +714,10 @@ export function createExplorer({ show, exit, play }) {
       $('#you').style.left = ((pos.x + 34) / 64) * 100 + '%'
       $('#you').style.top = ((pos.z + 32) / 64) * 100 + '%'
       $('#near').hidden = !nearest || !!flight
-      if (nearest) $('#near').textContent = 'E  ·  ' + nearest[1] + '  ↗'
+      if (nearest && $('#near').dataset.destination !== nearest[0]) {
+        $('#near').dataset.destination = nearest[0]
+        $('#near').textContent = 'E  ·  ' + nearest[1] + '  ↗'
+      }
     }
     renderer.render(scene, camera)
   }
@@ -666,7 +750,14 @@ export function createExplorer({ show, exit, play }) {
       render(last)
     },
     wheel(delta) {
-      if (performance.now() < lockUntil || run || expanded()) return
+      if (
+        performance.now() < lockUntil ||
+        run ||
+        expanded() ||
+        screen.active ||
+        transit.active
+      )
+        return
       if (delta < 0 && targetZoom <= 0.72) {
         exit()
         return
@@ -675,6 +766,8 @@ export function createExplorer({ show, exit, play }) {
     },
     leave() {
       if (playing) leavePitch()
+      screen.stop()
+      transit.stop()
       el.classList.remove('cinematic')
       flight = null
       $('#cafeTable').hidden = true

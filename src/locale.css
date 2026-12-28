@@ -1,0 +1,201 @@
+.locale-select {
+  width: 43px;
+  height: 43px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 850;
+}
+.locale-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.locale-select:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.locale-select:hover {
+  color: var(--accent);
+}
+#explorer .locale-select {
+  background: transparent;
+  border-color: currentColor;
+  width: 38px;
+  height: 38px;
+}
+#explorer .gamebar {
+  padding-right: 7px;
+}
+html:lang(fr) .intro h2 {
+  font-size: clamp(16px, 1.65vw, 30px);
+}
+html:lang(ar)
+  :is(
+    h1,
+    h2,
+    h3,
+    button,
+    .intro,
+    .letter,
+    .role-stop,
+    .menu-title,
+    .file-footer,
+    .file-label,
+    .gamebar,
+    .logo,
+    .bar
+  ) {
+  letter-spacing: normal;
+}
+html:lang(ar)
+  :is(
+    main,
+    footer,
+    #explorer,
+    .stats b,
+    .folio-numbers b,
+    .signpost,
+    .route,
+    .folio-tags,
+    .parts,
+    .file-toolbar,
+    .file-path,
+    .file-footer,
+    pre,
+    .folio-mail a,
+    video,
+    #arcadeGrid.tacticalTiles
+  ) {
+  direction: ltr;
+}
+html:lang(ar)
+  :is(
+    .intro,
+    #scroll,
+    #drag,
+    .gamebar,
+    #walkHint,
+    #near,
+    .place,
+    .pin,
+    .file-label,
+    #projectPicker,
+    #filterProjects,
+    .file-tree button
+  ) {
+  direction: rtl;
+}
+html:lang(ar) .intro h1 {
+  line-height: 1.06;
+}
+@media (min-width: 781px) and (min-aspect-ratio: 1/1) {
+  html:lang(ar) .intro {
+    margin-left: 4%;
+  }
+}
+html:lang(ar) #typewriter {
+  border-left: 2px solid currentColor;
+  border-right: 0;
+  padding: 0 0 0 4px;
+}
+html:lang(ar) .reach {
+  margin: 0 22px 0 0;
+}
+html:lang(ar) :is(.file-tree button, .folio-link) {
+  text-align: start;
+}
+html:lang(ar) .file-label .visit {
+  margin-left: 0;
+  margin-right: auto;
+}
+html:lang(ar) .role-stop,
+html:lang(ar) .letter {
+  line-height: 1.55;
+}
+html:lang(ar) .letter .postage {
+  float: left;
+}
+html:lang(ar) .intro .cta svg {
+  transform: scaleX(-1);
+}
+html:lang(ar) .file-preview h3 {
+  unicode-bidi: plaintext;
+}
+@media (max-width: 1100px) {
+  footer #drag {
+    display: none;
+  }
+}
+@media (max-width: 780px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .locale-select {
+    width: 37px;
+    height: 37px;
+  }
+  .settings {
+    gap: 5px;
+  }
+  #scroll {
+    font-size: 12px;
+  }
+  html:lang(fr) .intro h2 {
+    font-size: clamp(14px, 4.2vw, 22px);
+  }
+}
+@media (max-width: 760px), (max-height: 550px) {
+  #explorer .locale-select {
+    width: 33px;
+    height: 33px;
+    font-size: 12px;
+  }
+  html:lang(fr) #explorer #walkHint::before {
+    content: 'Glissez pour avancer · Touchez un repère';
+    font-size: 12px;
+  }
+  html:lang(ar) #explorer #walkHint::before {
+    content: 'اسحب للتحرك · المس علامة';
+  }
+}
+@media (max-width: 410px) {
+  #scroll svg:first-child {
+    display: none;
+  }
+  footer .settings {
+    gap: 4px;
+  }
+  #explorer .gamebar {
+    gap: 5px;
+  }
+}
+@media (max-width: 360px) {
+  #explorer .gamebar b {
+    display: none;
+  }
+  footer #scroll {
+    gap: 3px;
+    font-size: 11px;
+  }
+  footer :is(.settings button, .locale-select) {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  footer .locale-select {
+    width: 34px;
+    height: 34px;
+  }
+  nav {
+    display: none;
+  }
+}

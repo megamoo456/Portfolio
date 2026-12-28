@@ -1,3 +1,4 @@
+import './locale.js'
 import '@fontsource-variable/manrope'
 import './style.css'
 import {
@@ -56,6 +57,7 @@ const pages = {
    <p>Drag to orbit. Spin the chair, bounce the ball, toss the wooden blocks or click the lamp to change the lighting.</p>
    <p>The monitor opens my projects. Try the keyboard for my tools, the clock for my career, or the artwork for my story.</p>
    <p>Scroll down, swipe up on the room or select Kélibia to explore town. Move with ZQSD, WASD, arrow keys or a drag. Use E near a stop, or press M to teleport.</p>
+   <p>Ride the coastal train for a guided tour, rent a scooter, visit the arcade or explore the engineering museum. Try the sunset button for a changing sky.</p>
    <button class="cta" data-page="town">Explore Kélibia →</button>`,
   ],
 }
@@ -236,6 +238,7 @@ $('#sound').onclick = () => {
   ctx ??= new AudioContext()
   ctx.resume()
   sound = !sound
+  $('#sound').setAttribute('aria-pressed', String(sound))
   if (sound) soundtrack.play().catch(() => {})
   else soundtrack.pause()
   if (!inTown) scene?.music()
