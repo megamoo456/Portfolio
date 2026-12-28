@@ -99,6 +99,7 @@ try {
     await readFile('public/Amin-Ben-Cheikh-CV.pdf'),
   )
   await page.keyboard.press('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.mouse.wheel(0, 190)
   await page.waitForSelector('#explorer.visible')
   assert.equal(await page.locator('.dot').count(), 10)
@@ -114,6 +115,7 @@ try {
       await page.keyboard.press('Escape')
     }
     const start = await page.locator('#you').evaluate(el => parseFloat(el.style.top))
+    assert(Math.abs(start - 76.578125) < 0.1, 'Café exit did not reach safe ground')
     await page.keyboard.down('s')
     await page.waitForFunction(y => parseFloat(document.querySelector('#you').style.top) > y + .45, start, { timeout: 5000 })
     await page.keyboard.up('s')

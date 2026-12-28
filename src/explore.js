@@ -513,7 +513,7 @@ export function createExplorer({ show, exit, play }) {
     }
     elapsed += dt
     if (flight?.open) {
-      const a = clamp((now - flight.start) / 950, 0, 1)
+      const a = reduced || flight.table ? 1 : clamp((now - flight.start) / 950, 0, 1)
       pos.lerpVectors(
         flight.begin,
         flight.end,
@@ -527,6 +527,7 @@ export function createExplorer({ show, exit, play }) {
     if (flight && now >= flight.until) {
       const f = flight
       if (f.open && f.id === 'about' && !f.sip) {
+        pos.copy(f.end)
         f.table = true
         f.until = Infinity
         $('#cafeTable').hidden = false
