@@ -1,6 +1,14 @@
 // Build a small navigation grid on the first obstructed tap. All collision
 // checks use the same player footprint as manual movement.
-export function walkingRoutes(free) {
+export const playerRadius = 0.33
+
+export function walkingRoutes(free, colliders) {
+  const bounds = colliders.map(({ x, z, w, d }) => ({
+    left: x - w / 2 - playerRadius,
+    right: x + w / 2 + playerRadius,
+    back: z - d / 2 - playerRadius,
+    front: z + d / 2 + playerRadius,
+  }))
   const step = 0.4,
     cols = 109,
     rows = 151,
@@ -12,10 +20,28 @@ export function walkingRoutes(free) {
   let open, parent, queue
 
   function clear(a, b) {
-    const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.09)
-    for (let i = 1; i <= count; i++) {
-      const t = i / count
-      if (!free(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false
+    // Clip the full segment against the expanded footprint of each prop.
+    // Sampling at fixed intervals can miss a tiny overlap at a corner.
+    const dx = b.x - a.x,
+      dz = b.z - a.z
+    for (const box of bounds) {
+      if (
+        Math.max(a.x, b.x) <= box.left ||
+        Math.min(a.x, b.x) >= box.right ||
+        Math.max(a.z, b.z) <= box.back ||
+        Math.min(a.z, b.z) >= box.front
+      )
+        continue
+      if (!dx || !dz) return false
+      const x1 = (box.left - a.x) / dx,
+        x2 = (box.right - a.x) / dx
+      const z1 = (box.back - a.z) / dz,
+        z2 = (box.front - a.z) / dz
+      if (
+        Math.max(Math.min(x1, x2), Math.min(z1, z2), 0) <
+        Math.min(Math.max(x1, x2), Math.max(z1, z2), 1)
+      )
+        return false
     }
     return true
   }

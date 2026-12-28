@@ -8,6 +8,7 @@ export function movementControls({
   camera,
   pos,
   free,
+  colliders,
   scene,
   stops,
   go,
@@ -17,7 +18,7 @@ export function movementControls({
 }) {
   const pad = el.querySelector('#stick'),
     thumb = pad.firstElementChild
-  const routeTo = walkingRoutes(free)
+  const routeTo = walkingRoutes(free, colliders)
   const ray = new T.Raycaster(),
     floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const marker = new T.Mesh(

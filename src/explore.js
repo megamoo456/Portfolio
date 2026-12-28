@@ -1,3 +1,4 @@
+import { playerRadius } from './walk.js'
 import { reduced } from './motion.js'
 import { movementControls } from './controls.js'
 import * as T from 'three'
@@ -202,8 +203,8 @@ export function createExplorer({ show, exit, play }) {
       z <= 30 &&
       !town.colliders.some(
         (c) =>
-          Math.abs(x - c.x) < c.w * 0.5 + 0.33 &&
-          Math.abs(z - c.z) < c.d * 0.5 + 0.33,
+          Math.abs(x - c.x) < c.w * 0.5 + playerRadius &&
+          Math.abs(z - c.z) < c.d * 0.5 + playerRadius,
       )
     )
   }
@@ -395,6 +396,7 @@ export function createExplorer({ show, exit, play }) {
     camera,
     pos,
     free,
+    colliders: town.colliders,
     scene,
     stops,
     go,
