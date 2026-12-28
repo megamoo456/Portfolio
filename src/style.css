@@ -235,7 +235,7 @@ p {
   border-radius: 50%;
   transform: rotate(4deg);
 }
-canvas,
+#room canvas,
 .fallback {
   position: absolute;
   width: 100%;
@@ -493,7 +493,7 @@ small {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  :root:not([data-motion='full']) * {
     transition: none !important;
   }
 }
@@ -552,7 +552,7 @@ footer,
   overflow: clip;
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog[open] {
+  :root:not([data-motion='full']) dialog[open] {
     animation: none;
   }
 }
@@ -568,4 +568,85 @@ footer,
   border-radius: 9px;
   white-space: nowrap;
   font-size: 12px;
+}
+
+.motion-choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.motion-choice select,
+#actions button {
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--panel);
+  font: inherit;
+}
+#actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 6px;
+  font-size: 14px;
+}
+#actions button:hover {
+  color: var(--accent);
+}
+#room {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+#room canvas {
+  pointer-events: auto;
+  touch-action: none;
+  inset: 0;
+}
+@media (pointer: coarse) {
+  .spot {
+    width: 31px;
+    height: 31px;
+  }
+  .spot:before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+  }
+  .spot:hover:not(:focus-visible) b {
+    opacity: 0;
+  }
+}
+:root[data-motion='reduce'] dialog[open] {
+  animation: none;
+}
+
+.still-notice {
+  position: absolute;
+  bottom: 2px;
+  right: 12px;
+  padding: 10px 14px;
+  border-radius: 28px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+:root[data-motion='reduce'] #help:after {
+  content: 'Motion off';
+  position: absolute;
+  bottom: 110%;
+  right: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 4px 8px;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 12px;
+}
+#help {
+  position: relative;
 }

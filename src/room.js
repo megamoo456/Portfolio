@@ -1,3 +1,4 @@
+import { reduced } from './motion.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import * as T from 'three'
 import { host } from './host.js'
@@ -101,7 +102,6 @@ export async function mount(el, pick) {
   const objects = Object.fromEntries(scene.children.map((o) => [o.name, o]))
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
   const camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 50)
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   scene.traverse((o) => {
@@ -232,12 +232,56 @@ export async function mount(el, pick) {
   tip.hidden = true
   el.append(tip)
   el.onpointerleave = () => (tip.hidden = true)
+  const priority = new Set([
+    'talent',
+    'ball',
+    'cube0',
+    'cube1',
+    'cube2',
+    'mug',
+    'lamp',
+    'clock',
+    'keyboard',
+    'radio',
+    'notebooks',
+    'contact',
+    'board',
+    'cactus',
+  ])
   function hit(e) {
     const r = el.getBoundingClientRect()
+    const direct = trace(e.clientX, e.clientY, r)
+    if (e.pointerType !== 'touch' || priority.has(direct)) return direct
+    // Small props are often narrower than a fingertip. Probe a halo around
+    // the contact point without selecting objects behind the walls.
+    const loose =
+      !direct || direct === 'shell' || direct === 'desk' || direct === 'rug'
+    for (const radius of loose ? [6, 12] : [5]) {
+      for (const [dx, dy] of [
+        [0, -1],
+        [-1, 0],
+        [1, 0],
+        [0, 1],
+      ]) {
+        const candidate = trace(
+          e.clientX + dx * radius,
+          e.clientY + dy * radius,
+          r,
+        )
+        if (
+          priority.has(candidate) ||
+          ((!direct || direct === 'shell') && tips[candidate])
+        )
+          return candidate
+      }
+    }
+    return direct
+  }
+  function trace(clientX, clientY, r) {
     ray.setFromCamera(
       {
-        x: (2 * (e.clientX - r.left)) / width - 1,
-        y: 1 - (2 * (e.clientY - r.top)) / height,
+        x: (2 * (clientX - r.left)) / r.width - 1,
+        y: 1 - (2 * (clientY - r.top)) / r.height,
       },
       camera,
     )
@@ -271,8 +315,10 @@ export async function mount(el, pick) {
     camera.updateMatrixWorld()
     points.forEach((point, i) => {
       const p = point.clone().project(camera)
-      labels[i].style.left = (p.x + 1) * 50 + '%'
-      labels[i].style.top = (1 - p.y) * 50 + '%'
+      const offset = mobile ? [-12, 6, 10][i] : 0
+      labels[i].style.left = ((p.x + 1) * width) / 2 + offset + 'px'
+      labels[i].style.top =
+        ((1 - p.y) * height) / 2 - (mobile ? [29, 0, -7][i] : 0) + 'px'
     })
     if (spin > 0) {
       const step = Math.min(spin, dt * (spin * 3 + 0.6))
@@ -318,19 +364,36 @@ export async function mount(el, pick) {
     renderer.setSize(width, height)
     invalidate()
   }
+  window.addEventListener('studio-motion', invalidate)
+  renderer.domElement.addEventListener('webglcontextrestored', invalidate)
   new ResizeObserver(resize).observe(el)
+  // Touch already activates the captured marker on release. Leave keyboard
+  // and mouse clicks to the standard button handler.
+  el.addEventListener('click', (e) => {
+    if (e.pointerType === 'touch' && e.target.closest('.spot'))
+      e.stopPropagation()
+  })
   el.onpointerdown = (e) => {
     tip.hidden = true
-    if (e.target.closest('button')) return
-    start = { x: e.clientX, y: e.clientY }
+    const hotspot = e.target.closest('button')
+    if (start || e.button !== 0 || (hotspot && e.pointerType !== 'touch')) return
+    // A marker may move between finger-down and release as the camera
+    // settles. Capture on the room and keep the original touch target.
+    start = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+      slop: e.pointerType === 'touch' ? 14 : 6,
+      name: hotspot?.dataset.page || hit(e),
+    }
     rot = target
     el.setPointerCapture(e.pointerId)
   }
   el.onpointermove = (e) => {
     if (!start) {
+      if (e.pointerType === 'touch') return
       const name = hit(e)
-      tip.hidden =
-        e.pointerType === 'touch' || !tips[name] || !!e.target.closest('button')
+      tip.hidden = !tips[name] || !!e.target.closest('button')
       if (!tip.hidden) {
         const r = el.getBoundingClientRect()
         tip.textContent = tips[name]
@@ -341,6 +404,13 @@ export async function mount(el, pick) {
       el.style.cursor = name && name !== 'shell' ? 'pointer' : 'grab'
       return
     }
+    if (start.id !== e.pointerId) return
+    if (
+      !start.moved &&
+      Math.hypot(e.clientX - start.x, e.clientY - start.y) <= start.slop
+    )
+      return
+    start.moved = true
     target = T.MathUtils.clamp(
       rot - ((e.clientX - start.x) * 2) / width,
       0.15,
@@ -348,19 +418,25 @@ export async function mount(el, pick) {
     )
     invalidate()
   }
-  el.onpointercancel = () => (start = null)
+  el.onpointercancel = el.onlostpointercapture = (e) => {
+    if (start?.id === e.pointerId) start = null
+  }
   el.onpointerup = (e) => {
-    if (!start) return
+    if (start?.id !== e.pointerId) return
+    const { name, slop, moved } = start
     const dx = e.clientX - start.x,
       dy = e.clientY - start.y
     start = null
-    if (dy < -60 && Math.abs(dx) < 30) {
+    if (dy < -60 && Math.abs(dx) < -dy * 0.55) {
       pick('town')
       return
     }
-    if (Math.hypot(dx, dy) > 6) return
-    const name = hit(e)
+    if (moved || Math.hypot(dx, dy) > slop) return
+    activate(name)
+  }
+  function activate(name) {
     if (!name || name === 'shell') return
+    el.dataset.lastObject = name
     pick(name)
     if (name === 'ball' || name.startsWith('cube')) physics.kick(name)
     if (name === 'ball' && !reduced) resident.act('ball')
@@ -391,6 +467,30 @@ export async function mount(el, pick) {
   el.prepend(renderer.domElement)
   el.querySelector('img').hidden = true
   return {
+    actions(container, close) {
+      for (const [name, label] of Object.entries({
+        ball: 'Bounce ball',
+        chair: 'Spin chair',
+        radio: 'Toggle music',
+        cube0: 'Toss block',
+        lamp: 'Switch lamp',
+        palm: 'Shake palm',
+        keyboard: 'Tools',
+        talent: 'Talentoo',
+        clock: 'Career',
+        mug: 'About me',
+        contact: 'Contact',
+        work: 'Projects',
+      })) {
+        const button = document.createElement('button')
+        button.textContent = label
+        button.onclick = () => {
+          close()
+          activate(name)
+        }
+        container.append(button)
+      }
+    },
     music() {
       if (!reduced) resident.act('music')
       invalidate()

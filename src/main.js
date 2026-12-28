@@ -1,3 +1,4 @@
+import { reduced, setMotion, motionChoice } from './motion.js'
 import '@fontsource-variable/manrope'
 import './style.css'
 import {
@@ -53,9 +54,11 @@ const pages = {
     'Studio guide',
     'From desk to coast',
     `
+   <label class="motion-choice">Animations <select id="motion"><option value="">Device setting</option><option value="full">Full animation</option><option value="reduce">Reduced motion</option></select></label>
+   <div id="actions"></div>
    <p>Drag to orbit. Spin the chair, bounce the ball, toss the wooden blocks or click the lamp to change the lighting.</p>
    <p>The monitor opens my projects. Try the keyboard for my tools, the clock for my career, or the artwork for my story.</p>
-   <p>Scroll down, swipe up on the room or select Kélibia to explore town. Move with ZQSD, WASD, arrow keys or a drag. Use E near a stop, or press M to teleport.</p>
+   <p>Scroll down, swipe up on the room or select Kélibia to explore town. Tap the ground to walk, drag the thumbstick to steer, or pinch to zoom. Tap a marker to interact or use Map to teleport. On a keyboard, move with ZQSD, WASD or arrows, press E to interact and M for the map.</p>
    <button class="cta" data-page="town">Explore Kélibia →</button>`,
   ],
 }
@@ -63,7 +66,7 @@ let scene,
   sound = false,
   ctx
 function play(freq = 390) {
-  if (!sound) return
+  if (!sound || !ctx) return
   const tone = ctx.createOscillator(),
     gain = ctx.createGain(),
     now = ctx.currentTime
@@ -80,7 +83,6 @@ let explorer,
   inTown = false,
   transition = false,
   pending
-const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 function leave() {
   explorer?.leave()
   scene?.sleep(false)
@@ -141,7 +143,7 @@ function openPage(name) {
 }
 dialog.addEventListener('close', () => {
   $('article').replaceChildren()
-  if (!inTown && !transition) {
+  if (!inTown && !transition && !dialog.open) {
     scene?.sleep(false)
     scene?.focus()
   }
@@ -152,6 +154,14 @@ function show(name, data = pages[name]) {
   const [tag, title, body] = data
   $('.bar strong').textContent = tag
   $('article').innerHTML = `<h2 id="heading">${title}</h2>${body}`
+  if (name === 'help') {
+    $('#motion').value = motionChoice()
+    $('#motion').onchange = (e) => setMotion(e.target.value)
+    if (scene) scene.actions($('#actions'), () => dialog.close())
+    else
+      $('#actions').textContent =
+        'The office is showing a still image. The 3D scenes require WebGL 2.'
+  }
   if ($('#tour'))
     $('#tour').innerHTML =
       `<video controls playsinline preload="none" poster="${workMedia('talentoo.jpg')}" src="${workMedia('talentoo-tour.mp4')}" aria-label="Talentoo app walkthrough"></video>`
@@ -233,8 +243,10 @@ document.addEventListener(
 )
 dialog.addEventListener('close', () => (soundtrack.volume = 0.35))
 $('#sound').onclick = () => {
-  ctx ??= new AudioContext()
-  ctx.resume()
+  if (window.AudioContext) {
+    ctx ??= new AudioContext()
+    ctx.resume().catch(() => {})
+  }
   sound = !sound
   if (sound) soundtrack.play().catch(() => {})
   else soundtrack.pause()
@@ -267,6 +279,7 @@ import('./room.js')
   .then(async (mod) => {
     scene = await mod.mount($('#room'), pick)
     scene.light(document.body.classList.contains('night'))
+    if (dialog.open || inTown) scene.sleep(true)
   })
   .catch((err) => {
     console.warn('Using the Blender still', err)
@@ -274,6 +287,55 @@ import('./room.js')
     $('#drag').style.display = 'none'
     $('#room').style.cursor = 'auto'
     const room = $('#room')
+    const photo = room.querySelector('img')
+    const fallbackProps = [
+      ['clock', 0.12, 0.37],
+      ['library', 0.3, 0.57],
+      ['radio', 0.35, 0.42],
+      ['window', 0.25, 0.32],
+      ['board', 0.42, 0.27],
+      ['shelf', 0.56, 0.19],
+      ['lamp', 0.48, 0.32],
+      ['mug', 0.46, 0.41],
+      ['keyboard', 0.55, 0.45],
+      ['work', 0.58, 0.33],
+      ['talent', 0.65, 0.36],
+      ['contact', 0.7, 0.51],
+      ['about', 0.82, 0.31],
+    ]
+    let gesture
+    room.onpointerdown = (e) => {
+      if (!e.target.closest('button')) gesture = { x: e.clientX, y: e.clientY }
+    }
+    room.onpointercancel = () => (gesture = null)
+    room.onpointerup = (e) => {
+      if (!gesture) return
+      const { x, y } = gesture
+      gesture = null
+      if (y - e.clientY > 60) return pick('town')
+      if (Math.hypot(e.clientX - x, e.clientY - y) > 14) return
+      const r = photo.getBoundingClientRect()
+      const w = Math.min(r.width, r.height / 0.9)
+      let best = 0.102,
+        prop
+      for (const [id, u, v] of fallbackProps) {
+        const d = Math.hypot(
+          (x - r.left - r.width / 2) / w + 0.5 - u,
+          (y - r.top - r.height / 2) / (w * 0.9) + 0.5 - v,
+        )
+        if (d < best) {
+          prop = id
+          best = d
+        }
+      }
+      if (prop) pick(prop)
+    }
+    room.classList.add('still')
+    const notice = document.createElement('button')
+    notice.className = 'still-notice'
+    notice.textContent = '3D unavailable · Retry'
+    notice.onclick = () => location.reload()
+    room.append(notice)
     new ResizeObserver(() => {
       const width = Math.min(room.clientWidth, room.clientHeight / 0.9)
       const anchors = [

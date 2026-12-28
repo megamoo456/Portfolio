@@ -471,3 +471,210 @@
     padding: 10px;
   }
 }
+/* Keep the event surface above decorative layers and below the HUD. */
+#explorer > canvas {
+  pointer-events: auto;
+  position: absolute;
+  touch-action: none;
+  inset: 0;
+}
+#explorer {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#explorer button {
+  touch-action: manipulation;
+}
+#explorer #walkHint,
+#goal,
+#clock {
+  pointer-events: none;
+}
+#touchZoom {
+  display: none;
+}
+#explorer:not(.expanded, .playing, .cinematic) #stick.held,
+#explorer.touch-town:not(.expanded, .playing, .cinematic) #stick {
+  display: grid;
+  width: 108px;
+  height: 108px;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: none;
+  touch-action: none;
+  pointer-events: auto;
+  background: radial-gradient(
+    circle,
+    #15384e33 36%,
+    #173c5699 39%,
+    #16304f66 65%,
+    #17324a99 68%
+  );
+  border: 2px solid #fff9;
+  box-shadow: 0 3px 12px #1a334a33;
+}
+#stick:before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  background: #fff9;
+  clip-path: polygon(
+    45% 6%,
+    50% 0,
+    55% 6%,
+    50% 6%,
+    50% 94%,
+    55% 94%,
+    50% 100%,
+    45% 94%,
+    50% 94%,
+    50% 6%
+  );
+}
+#stick span {
+  width: 46px;
+  height: 46px;
+  background: #fffaf0;
+  box-shadow: 0 3px 8px #16304f55;
+  transition: transform 0.18s ease-out;
+}
+#stick.held span {
+  background: #ff6c36;
+  border: 3px solid white;
+  transition: none;
+}
+#explorer.touch-town:not(.racing, .playing, .expanded, .cinematic) #touchZoom {
+  position: absolute;
+  display: flex;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  gap: 6px;
+}
+#explorer #touchZoom button {
+  width: 44px;
+  height: 44px;
+  font: 500 26px/1 sans-serif;
+  padding: 0;
+}
+#explorer.touch-town #walkHint {
+  bottom: max(145px, calc(env(safe-area-inset-bottom) + 124px));
+  font-size: 0;
+  animation: fadeHint 1s 5s forwards;
+}
+#explorer.touch-town #walkHint:before {
+  content: 'Tap to walk · Drag to steer';
+  font-size: 13px;
+}
+@keyframes fadeHint {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+#explorer.touch-town #near:not([hidden]) ~ #walkHint {
+  display: none;
+}
+#explorer.touch-town #near {
+  bottom: max(88px, calc(env(safe-area-inset-bottom) + 62px));
+  right: max(14px, env(safe-area-inset-right));
+  left: auto;
+  transform: none;
+  min-height: 46px;
+}
+#explorer.touch-town #quitSwim {
+  right: max(14px, env(safe-area-inset-right));
+  left: auto;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  min-height: 46px;
+}
+#explorer.touch-town #clock {
+  top: max(14px, env(safe-area-inset-top));
+  font-size: 12px;
+  padding: 10px 14px;
+  min-width: min(280px, 95vw);
+}
+#explorer.touch-town .pin {
+  min-width: 40px;
+  min-height: 40px;
+}
+#explorer.touch-town .pin:active {
+  transform: translate(-50%, -100%) scale(0.96);
+}
+#explorer.touch-town .dot:active {
+  transform: translate(-50%, -50%);
+}
+#explorer.touch-town
+  :is(
+    .place,
+    #mapToggle,
+    #goHome,
+    .townControls button,
+    #penalty button,
+    #cafeTable button
+  ) {
+  min-height: 44px;
+  min-width: 44px;
+}
+#explorer.touch-town :is(#mapToggle, #cafeTable button) kbd {
+  display: none;
+}
+#explorer.touch-town.expanded #atlas {
+  padding: 14px;
+  overflow: auto;
+  align-content: safe center;
+  touch-action: pan-y;
+}
+#explorer.touch-town .townControls {
+  left: max(12px, env(safe-area-inset-left));
+  right: auto;
+  top: max(78px, calc(env(safe-area-inset-top) + 64px));
+  bottom: auto;
+  flex-direction: column;
+}
+#explorer.touch-town #penalty {
+  padding: max(10px, env(safe-area-inset-top)) 0
+    max(14px, env(safe-area-inset-bottom));
+}
+#explorer.touch-town #penalty div {
+  gap: 5px;
+}
+#explorer.touch-town #penalty button {
+  padding: 9px 13px;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #explorer.touch-town.expanded #atlas {
+    grid-template-columns: min(93vw, 410px);
+  }
+  #explorer.touch-town.expanded .minimap {
+    justify-self: center;
+    width: min(75vw, 40svh);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #explorer.touch-town #walkHint {
+    bottom: 18px;
+  }
+  #explorer.touch-town .townControls {
+    flex-direction: row;
+  }
+  #explorer.touch-town #penalty {
+    gap: 4px;
+  }
+  #explorer.touch-town #penalty div {
+    margin: auto 0 0;
+  }
+  #explorer.touch-town #leavePitch {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+  }
+  #explorer.touch-town.expanded #atlas {
+    grid-template-columns: min(64vh, 34vw) minmax(248px, 49vw);
+    align-items: start;
+  }
+  #explorer.touch-town.expanded .minimap {
+    position: sticky;
+    top: 0;
+  }
+}
