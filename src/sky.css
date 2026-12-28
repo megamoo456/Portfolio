@@ -220,7 +220,11 @@ body:before {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #cosmos i {
+  :root:not([data-motion='full']) #cosmos i {
     animation: none;
   }
+}
+
+:root[data-motion='reduce'] #cosmos i {
+  animation: none;
 }

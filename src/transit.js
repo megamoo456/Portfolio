@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { reduced } from './motion.js'
 import './transit.css'
 
 const teal = 0x087e83,
@@ -226,7 +227,6 @@ export function createTransit({
   stops,
   play,
   resetInput,
-  reduced,
 }) {
   const { engine, coach, scooter, depot, dock } = fleet(scene)
   const station = (id) => stops.find((s) => s[0] === id)
@@ -323,6 +323,14 @@ export function createTransit({
   }
   function scooterCopy() {
     title.textContent = ['Scooter', 'Trottinette', 'سكوتر'][lang]
+    if (el.classList.contains('touch-town')) {
+      note.textContent = [
+        'Steer with the stick. Hold Brake to stop.',
+        'Dirigez au joystick. Maintenez Freiner pour arrêter.',
+        'وجّه بالعصا واضغط مطوّلًا على الفرامل للتوقف.',
+      ][lang]
+      return
+    }
     note.textContent = [
       'Drag or use arrow keys to steer. Hold to brake.',
       'Glissez ou utilisez les flèches. Maintenez pour freiner.',
@@ -448,12 +456,12 @@ export function createTransit({
   brake.onkeydown = (e) => {
     if (active === 'scooter' && [' ', 'Enter'].includes(e.key)) held = true
   }
-  brake.onblur =
-    brake.onkeyup =
-    brake.onlostpointercapture =
-      () => {
-        held = false
-      }
+  function releaseBrake() {
+    held = false
+  }
+  brake.onblur = brake.onkeyup = brake.onlostpointercapture = releaseBrake
+  brake.onpointercancel = brake.onpointerup = releaseBrake
+  window.addEventListener('blur', releaseBrake)
   next.onclick = () => {
     if (active === 'train' && tour[chapter + 1]) {
       time = tour[chapter + 1][0]

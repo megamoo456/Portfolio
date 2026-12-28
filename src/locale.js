@@ -38,6 +38,7 @@ export function t(value) {
   if (step && dict.has(step[2]))
     return step[1] + dict.get(step[2]) + (step[3] || '')
   if (key.endsWith(' →')) return t(key.slice(0, -2)) + ' →'
+  if (key.endsWith(' ↗')) return t(key.slice(0, -2)) + ' ↗'
   if (key.endsWith(' walkthrough'))
     return dict.get('Walkthrough') + ' · ' + key.slice(0, -12)
   if (key.startsWith('PROJECT '))

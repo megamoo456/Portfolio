@@ -99,10 +99,10 @@
 }
 @media (max-height: 530px) and (orientation: landscape) {
   #transit {
-    left: 12px;
+    left: max(12px, env(safe-area-inset-left));
     transform: none;
     flex-direction: row;
-    width: min(670px, calc(100% - 160px));
+    width: min(670px, calc(100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right))));
     gap: 8px;
     padding: 9px 12px;
     bottom: max(9px, env(safe-area-inset-bottom));
@@ -111,7 +111,7 @@
     font-size: 13px;
   }
   #transit .rideActions {
-    width: 42%;
+    width: auto;
   }
   #transit p {
     font-size: 11px;
@@ -123,5 +123,35 @@
   #explorer #transit button {
     padding: 6px;
     font-size: 11px;
+  }
+}
+/* Reserve the left thumb's 108px pad and a gap beside it. */
+#explorer.touch-town.on-transit:not(.on-train) #transit {
+  --edge: max(12px, env(safe-area-inset-right));
+  left: auto;
+  right: var(--edge);
+  transform: none;
+  width: min(260px, calc(100% - max(18px, env(safe-area-inset-left)) - 120px - var(--edge)));
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px;
+  gap: 7px;
+}
+#explorer.touch-town #transit .rideActions button {
+  flex: 1;
+  min-width: 44px;
+}
+@media (max-width: 360px) {
+  #transit .rideTitle {
+    font-size: 13px;
+  }
+  #transit output {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 440px) {
+  #explorer.touch-town:not(.on-train) #transit p {
+    display: none;
   }
 }

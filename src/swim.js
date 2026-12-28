@@ -118,7 +118,7 @@ export function rankings(result) {
   return [
     'Coastal swim',
     heading,
-    `<p>${result ? `${result.hits} collisions · ${result.hits === 0 ? 'Clear water all the way!' : 'Dodge the sails and crates to keep your speed.'}` : 'Swim through the buoy lane to the checkered finish. Hold Z, W or ↑ to swim forward. Steer with Q / D or ← / →. On touch, drag up and steer sideways. Your first stroke starts the clock.'}</p>
+    `<p>${result ? `${result.hits} collisions · ${result.hits === 0 ? 'Clear water all the way!' : 'Dodge the sails and crates to keep your speed.'}` : 'Swim through the buoy lane to the checkered finish. Hold Z, W or ↑ to swim forward. Steer with Q / D or ← / →. On touch, push the thumbstick up and steer sideways, or tap the water to swim there. Your first stroke starts the clock.'}</p>
  <button id="startRace" class="cta">${result ? 'Swim again' : 'Start swim'} →</button>
  <h3>Top 10 on this device</h3><ol class="times">${scores.map((n, i) => `<li><span>${['Gold', 'Silver', 'Bronze'][i] || 'Swim ' + (i + 1)}</span> ${n.toFixed(2)} s</li>`).join('') || '<p>Set the first time on this course.</p>'}</ol>`,
   ]

@@ -1,7 +1,7 @@
 import { t } from './locale.js'
+import { reduced } from './motion.js'
 import './sky.css'
 const sky = document.querySelector('#cosmos')
-const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 let seed = 723
 function rand() {
   seed = (seed * 16807) % 2147483647
@@ -19,7 +19,7 @@ for (let i = 0; i < 205; i++) {
   }
   sky.append(star)
 }
-if (!reduced) {
+{
   const el = document.querySelector('#typewriter')
   const words = [
     'scalable platforms',
@@ -30,6 +30,10 @@ if (!reduced) {
   ]
   let index = 0
   function type(deleting) {
+    if (reduced) {
+      el.textContent = t(words[0])
+      return setTimeout(() => type(true), 1200)
+    }
     if (document.hidden || document.body.classList.contains('travelling'))
       return setTimeout(() => type(deleting), 1200)
     const phrase = t(words[index])
@@ -45,14 +49,15 @@ if (!reduced) {
     setTimeout(() => type(pause || deleting), pause ? 3100 : deleting ? 32 : 68)
   }
   setTimeout(() => type(true), 3800)
-  document.querySelectorAll('.stats b').forEach((el, i) => {
-    const n = parseInt(el.textContent),
-      start = performance.now()
-    function tick(t) {
-      const f = Math.min(1, Math.max(0, (t - start - i * 90) / 960))
-      el.textContent = Math.round(n * (1 - (1 - f) ** 3)) + '+'
-      if (f < 1) requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  })
+  if (!reduced)
+    document.querySelectorAll('.stats b').forEach((el, i) => {
+      const n = parseInt(el.textContent),
+        start = performance.now()
+      function tick(t) {
+        const f = Math.min(1, Math.max(0, (t - start - i * 90) / 960))
+        el.textContent = Math.round(n * (1 - (1 - f) ** 3)) + '+'
+        if (f < 1) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
 }

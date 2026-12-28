@@ -94,10 +94,11 @@ export function projection(scene, el, resetInput, player) {
     '<button id="replayFilm">Pause</button><button id="leaveFilm">Leave cinema</button>'
   el.append(controls)
   const toggle = controls.firstElementChild
-  let movie, texture, lastFrame
+  let movie, texture, lastFrame, lastWidth, lastHeight
   function stop() {
     if (!movie) return
     horizon.visible = false
+    movie.onpause = movie.onended = movie.onplaying = null
     movie.pause()
     movie.removeAttribute('src')
     movie.load()
@@ -120,7 +121,8 @@ export function projection(scene, el, resetInput, player) {
     if (!dialog || !el.classList.contains('visible')) return
     const video = dialog.querySelector('video')
     if (!video) return
-    const source = video.currentSrc || video.src || detail.src
+    const source = detail.src
+    const position = video.ended ? 0 : video.currentTime
     video.pause()
     dialog.close()
     resetInput()
@@ -130,6 +132,7 @@ export function projection(scene, el, resetInput, player) {
     movie.muted = true
     movie.playsInline = true
     movie.src = source
+    if (position > 0) movie.currentTime = position
     movie.onpause = () => (toggle.textContent = 'Play')
     movie.onended = () => (toggle.textContent = 'Replay')
     movie.onplaying = () => (toggle.textContent = 'Pause')
@@ -150,13 +153,18 @@ export function projection(scene, el, resetInput, player) {
     },
     draw(renderer) {
       const aspect = el.clientWidth / el.clientHeight
+      const { width, height } = renderer.domElement
       const frame = Math.floor(movie.currentTime * 30)
       if (
         frame === lastFrame &&
         camera.aspect === aspect &&
+        width === lastWidth &&
+        height === lastHeight &&
         movie.readyState >= 2
       )
         return
+      lastWidth = width
+      lastHeight = height
       lastFrame = movie.readyState >= 2 ? frame : -1
       camera.aspect = aspect
       camera.fov = T.MathUtils.radToDeg(

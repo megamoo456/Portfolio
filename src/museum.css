@@ -97,3 +97,38 @@ dialog[data-section='museum'] .bar {
   background: #072745;
   color: white;
 }
+@media (max-height: 540px) and (orientation: landscape) {
+  dialog[data-section='museum'] {
+    max-height: 96svh;
+  }
+  dialog[data-section='museum'] article {
+    padding: 10px 14px 14px;
+  }
+  dialog[data-section='museum'] h2 {
+    font-size: 21px;
+    margin: 0 0 10px;
+  }
+  #blueprint {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  #blueprint button {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  #flow {
+    margin: 0;
+    gap: 4%;
+  }
+  #plate {
+    grid-area: 1 / 2 / 3;
+    padding: 10px;
+  }
+  #plate p {
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 8px 0;
+  }
+}

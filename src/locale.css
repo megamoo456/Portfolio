@@ -158,13 +158,19 @@ html:lang(ar) .file-preview h3 {
     height: 33px;
     font-size: 12px;
   }
-  html:lang(fr) #explorer #walkHint::before {
-    content: 'Glissez pour avancer · Touchez un repère';
-    font-size: 12px;
-  }
-  html:lang(ar) #explorer #walkHint::before {
-    content: 'اسحب للتحرك · المس علامة';
-  }
+}
+html:lang(fr) #explorer.touch-town #walkHint::before {
+  content: 'Touchez pour avancer · Glissez pour diriger';
+  font-size: 12px;
+}
+html:lang(ar) #explorer.touch-town #walkHint::before {
+  content: 'المس للمشي · اسحب للتوجيه';
+}
+html:lang(fr)[data-motion='reduce'] #help::after {
+  content: 'Animations réduites';
+}
+html:lang(ar)[data-motion='reduce'] #help::after {
+  content: 'حركة مخفّفة';
 }
 @media (max-width: 410px) {
   #scroll svg:first-child {
@@ -196,6 +202,25 @@ html:lang(ar) .file-preview h3 {
     height: 34px;
   }
   nav {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  footer :is(.settings button, .locale-select),
+  #explorer.touch-town .locale-select,
+  #close,
+  #scroll {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .locale-select select {
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+  }
+}
+@media (pointer: coarse) and (max-width: 340px) {
+  #scroll svg {
     display: none;
   }
 }

@@ -2,6 +2,9 @@ import { venues, activateVenue } from './venues.js'
 import { museum, exhibit } from './museum.js'
 import { createTransit } from './transit.js'
 import { projection, daylight } from './coast.js'
+import { playerRadius } from './walk.js'
+import { reduced } from './motion.js'
+import { movementControls } from './controls.js'
 import * as T from 'three'
 import { createTown } from './town.js'
 import { penalty } from './keeper.js'
@@ -64,17 +67,22 @@ export function createExplorer({ show, exit, play }) {
  <div id="cafeTable" hidden><button id="readMenu">E · Open menu</button><button id="drink">Sip coffee</button><button id="stepAway">Leave</button></div>
  <div class="townControls"><button id="townLight" aria-label="Switch day and night"></button><button id="sunset" title="Golden hour" aria-label="Golden hour" aria-pressed="false"></button><button id="townAudio" aria-label="Toggle music"></button></div>
  <button id="near"></button><div id="walkHint">ZQSD / WASD · Move &nbsp; E · Interact &nbsp; M · Map</div>
- <div id="stick"><span></span></div>
+ <div id="stick" aria-label="Drag to walk or swim"><span></span></div>
+ <div id="touchZoom"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button></div>
  <div id="clock"><b></b><span></span><progress max="40" value="0"></progress></div>
  <button id="quitSwim">Leave swim</button>`
   document.body.append(el)
   const $ = (s) => el.querySelector(s)
+  const mobile = matchMedia('(pointer: coarse), (max-width: 700px)').matches
+  if (mobile) {
+    el.classList.add('touch-town')
+    $('#readMenu').textContent = 'Open menu'
+  }
   $('#goHome').prepend(createElement(ArrowLeft))
   $('#mapToggle').prepend(createElement(Map))
   $('#quitSwim').prepend(createElement(X))
   const scene = new T.Scene()
   scene.background = new T.Color(0x70d6dd)
-  const mobile = matchMedia('(pointer: coarse), (max-width: 700px)').matches
   const renderer = new T.WebGLRenderer({
     antialias: !mobile || devicePixelRatio < 1.5,
   })
@@ -191,7 +199,6 @@ export function createExplorer({ show, exit, play }) {
     frame,
     last,
     nearest,
-    drag,
     run,
     zoom = 1,
     targetZoom = 1,
@@ -200,14 +207,12 @@ export function createExplorer({ show, exit, play }) {
     flight,
     lockUntil = 0
   const keys = new Set()
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const isModal = () => document.querySelector('dialog').open
   const expanded = () => el.classList.contains('expanded')
   function resetInput() {
     keys.clear()
-    drag = null
+    controls.reset()
     v.set(0, 0, 0)
-    $('#stick').style.display = 'none'
   }
   const transit = createTransit({
     scene,
@@ -218,7 +223,6 @@ export function createExplorer({ show, exit, play }) {
     stops,
     play,
     resetInput,
-    reduced,
   })
   function mapToggle(on) {
     resetInput()
@@ -233,8 +237,8 @@ export function createExplorer({ show, exit, play }) {
       z <= 30 &&
       !town.colliders.some(
         (c) =>
-          Math.abs(x - c.x) < c.w * 0.5 + 0.33 &&
-          Math.abs(z - c.z) < c.d * 0.5 + 0.33,
+          Math.abs(x - c.x) < c.w * 0.5 + playerRadius &&
+          Math.abs(z - c.z) < c.d * 0.5 + playerRadius,
       )
     )
   }
@@ -255,7 +259,7 @@ export function createExplorer({ show, exit, play }) {
     pos.set(-4, 0, 13)
   }
   function go(stop, open = false, sip = false) {
-    if (run || playing || screen.active) return
+    if (run || playing || screen.active || (flight?.open && !sip)) return
     if (transit.active) transit.stop()
     nearest = null
     $('#cafeTable').hidden = true
@@ -433,72 +437,57 @@ export function createExplorer({ show, exit, play }) {
     if (expanded()) return
     if (!run && key === 'e' && nearest && !e.repeat) go(nearest, true)
     if (valid.includes(key)) {
+      controls.cancelPath()
       keys.add(key)
       e.preventDefault()
     }
   })
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
   window.addEventListener('blur', resetInput)
-  canvas.onpointerdown = (e) => {
-    if (flight?.table) {
-      table(true)
-      return
-    }
-    if (playing || flight?.open || screen.active || transit.active === 'train')
-      return
-    if (expanded()) {
-      mapToggle(false)
-      return
-    }
-    if (drag) return
-    canvas.setPointerCapture(e.pointerId)
-    drag = { x: e.clientX, y: e.clientY, u: 0, v: 0, id: e.pointerId }
-    Object.assign($('#stick').style, {
-      display: 'grid',
-      left: drag.x + 'px',
-      top: drag.y + 'px',
-    })
-    $('#stick span').style.transform = 'none'
-  }
-  canvas.onpointermove = (e) => {
-    if (e.pointerId !== drag?.id) return
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y,
-      d = Math.max(37, Math.hypot(dx, dy))
-    drag.u = Math.hypot(dx, dy) < 6 ? 0 : dx / d
-    drag.v = Math.hypot(dx, dy) < 6 ? 0 : dy / d
-    $('#stick span').style.transform =
-      `translate(${drag.u * 30}px,${drag.v * 30}px)`
-  }
-  canvas.onpointerup = canvas.onpointercancel = (e) => {
-    if (!drag || drag.id !== e.pointerId) return
-    if (
-      !run &&
-      e.type === 'pointerup' &&
-      Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6
-    ) {
-      // Pick the actual buildings and props as well as their floating labels.
-      const ray = new T.Raycaster()
-      ray.setFromCamera(
-        {
-          x: (e.clientX / innerWidth) * 2 - 1,
-          y: 1 - (e.clientY / innerHeight) * 2,
-        },
-        camera,
-      )
-      const hit = ray.intersectObjects(scene.children)[0]?.point
-      if (hit) {
-        const picked = stops.find(
-          ([id, , x, z]) =>
-            Math.hypot(x - hit.x, z - hit.z) < (id === 'studio' ? 2.7 : 1.8),
-        )
-        if (picked) go(picked, true)
+  const controls = movementControls({
+    el,
+    canvas,
+    camera,
+    pos,
+    free,
+    colliders: town.colliders,
+    scene,
+    stops,
+    go,
+    swimming: () => !!run,
+    riding: () => !!transit.active,
+    zoom(value) {
+      if (value !== undefined) targetZoom = clamp(value, 0.7, 1.5)
+      return targetZoom
+    },
+    active() {
+      if (flight?.table && enabled && !isModal()) {
+        table(true)
+        return false
       }
-    }
-    drag = null
-    $('#stick').style.display = 'none'
-  }
+      if (
+        !enabled ||
+        isModal() ||
+        playing ||
+        flight?.open ||
+        screen.active ||
+        transit.active === 'train'
+      )
+        return false
+      if (expanded()) {
+        mapToggle(false)
+        return false
+      }
+      return !flight
+    },
+  })
+  $('#closer').onclick = () => (targetZoom = Math.min(1.5, targetZoom + 0.2))
+  $('#farther').onclick = () => (targetZoom = Math.max(0.7, targetZoom - 0.2))
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) resetInput()
+  })
   function resize() {
+    controls.reset()
     const w = innerWidth,
       h = innerHeight,
       k = Math.max(18 / w, 17 / h, Math.min(30 / w, 24 / h))
@@ -512,8 +501,8 @@ export function createExplorer({ show, exit, play }) {
   window.addEventListener('resize', resize)
   function move(dt, now) {
     const has = (...s) => +s.some((k) => keys.has(k))
-    let x = has('d', 'arrowright') - has('q', 'a', 'arrowleft') + (drag?.u || 0)
-    let z = has('s', 'arrowdown') - has('z', 'w', 'arrowup') + (drag?.v || 0)
+    let x = has('d', 'arrowright') - has('q', 'a', 'arrowleft') + controls.u
+    let z = has('s', 'arrowdown') - has('z', 'w', 'arrowup') + controls.v
     const length = Math.max(1, Math.hypot(x, z))
     x /= length
     z /= length
@@ -522,21 +511,28 @@ export function createExplorer({ show, exit, play }) {
       transit.update(dt, x, z)
       return
     }
-    if (run && !run.start && (z < -0.05 || Math.abs(x) > 0.05)) run.start = now
+    if (
+      run &&
+      !run.start &&
+      (controls.navigating || z < -0.05 || Math.abs(x) > 0.05)
+    )
+      run.start = now
     const speed = run ? (run.slow > now ? 0.98 : 3.65) : 5.9
     const k = 1 - Math.exp(-dt * 12)
-    v.x += (x * speed - v.x) * k
-    v.z += (z * speed - v.z) * k
-    const nx = pos.x + v.x * dt,
-      nz = pos.z + v.z * dt
-    if (run) {
-      pos.x = clamp(nx, 13.45, 27.05)
-      pos.z = clamp(nz, -20, 20)
-    } else {
-      if (free(nx, pos.z)) pos.x = nx
-      else v.x = 0
-      if (free(pos.x, nz)) pos.z = nz
-      else v.z = 0
+    if (!controls.follow(dt, speed, v)) {
+      v.x += (x * speed - v.x) * k
+      v.z += (z * speed - v.z) * k
+      const nx = pos.x + v.x * dt,
+        nz = pos.z + v.z * dt
+      if (run) {
+        pos.x = clamp(nx, 13.45, 27.05)
+        pos.z = clamp(nz, -20, 20)
+      } else {
+        if (free(nx, pos.z)) pos.x = nx
+        else v.x = 0
+        if (free(pos.x, nz)) pos.z = nz
+        else v.z = 0
+      }
     }
     if (v.length() > 0.08) {
       const delta = Math.atan2(v.x, v.z) - player.root.rotation.y
@@ -547,6 +543,7 @@ export function createExplorer({ show, exit, play }) {
   // Lower the pixel budget on slower phones and recover after sustained headroom.
   const lookTarget = new T.Vector3()
   const projected = new T.Vector3()
+  const head = new T.Vector3()
   let samples = 0,
     sampleTime = 0
   function render(now) {
@@ -693,6 +690,9 @@ export function createExplorer({ show, exit, play }) {
     if (!run) {
       let best = 4
       nearest = null
+      head.copy(pos).setY(1.9).project(camera)
+      const halfWidth = innerWidth / 2,
+        halfHeight = innerHeight / 2
       pins.forEach(({ point, pin }, i) => {
         const p = projected.copy(point).project(camera)
         const dist = Math.hypot(pos.x - point.x, pos.z - point.z)
@@ -706,6 +706,16 @@ export function createExplorer({ show, exit, play }) {
           nearest = stops[i]
           best = dist
         }
+        // Lift nearby labels clear of the avatar as the camera tracks it.
+        if (mobile && dist < 6) {
+          const dx = Math.abs(p.x - head.x) * halfWidth
+          const dy = (head.y - p.y) * halfHeight
+          const lift =
+            clamp(dy + 16, 0, 96) *
+            clamp((125 - dx) / 32, 0, 1) *
+            clamp((6 - dist) / 1.5, 0, 1)
+          p.y += lift / halfHeight
+        }
         pin.style.left = (1 + p.x) * 50 + '%'
         pin.style.top = (1 - p.y) * 50 + '%'
         pin.hidden = Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.87
@@ -716,7 +726,7 @@ export function createExplorer({ show, exit, play }) {
       $('#near').hidden = !nearest || !!flight
       if (nearest && $('#near').dataset.destination !== nearest[0]) {
         $('#near').dataset.destination = nearest[0]
-        $('#near').textContent = 'E  ·  ' + nearest[1] + '  ↗'
+        $('#near').textContent = (mobile ? '' : 'E  ·  ') + nearest[1] + '  ↗'
       }
     }
     renderer.render(scene, camera)
